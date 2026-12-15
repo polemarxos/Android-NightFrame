@@ -17,6 +17,7 @@ import com.polemarxos.nightframe.ui.AppColors
 import com.polemarxos.nightframe.ui.AppViewModel
 import com.polemarxos.nightframe.ui.Fmt
 import com.polemarxos.nightframe.ui.Tab
+import com.polemarxos.nightframe.widget.Widgets.Kind as K
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -109,25 +110,61 @@ class Screens {
     @Test fun d1_finder_sky_up() = shoot("build/layout/finder_sky_up.png") { it.previewPose = 90.0 to 55.0; it.arTarget = com.polemarxos.nightframe.ui.FindTarget.Band; it.arDrawnSky = true; it.showAr = true }
     @Test fun d2_finder_high_arrow() = shoot("build/layout/finder_high.png") { it.previewPose = 200.0 to -20.0; it.arTarget = com.polemarxos.nightframe.ui.FindTarget.Band; it.showAr = true }
 
-    /** Both home-screen widgets over a photo-like background. */
+    /** Widgets at every size, plus the previews of the widget picker (English and Greek). */
     @Test fun c5_widgets() {
         val ctx = ApplicationProvider.getApplicationContext<Application>()
-        val d = com.polemarxos.nightframe.widget.WidgetData(120.0, "Waxing gibbous", 68, false, "Supermoon Thu 24 Dec · in 9 days",
-            "Partial lunar eclipse · Fri 28 Aug", "Milky Way 22:45–04:05", "Tonight 88/100 · Excellent", "Athens, GR")
-        fun render(rv: android.widget.RemoteViews, wDp: Int, hDp: Int, file: String) {
-            val frame = android.widget.FrameLayout(ctx).apply { setBackgroundColor(0xFF4B6A7A.toInt()) }
-            val v = rv.apply(ctx, frame)
-            val dd = ctx.resources.displayMetrics.density
-            frame.addView(v, android.widget.FrameLayout.LayoutParams((wDp * dd).toInt(), (hDp * dd).toInt()))
-            val ws = android.view.View.MeasureSpec.makeMeasureSpec((wDp * dd).toInt(), android.view.View.MeasureSpec.EXACTLY)
-            val hs = android.view.View.MeasureSpec.makeMeasureSpec((hDp * dd).toInt(), android.view.View.MeasureSpec.EXACTLY)
-            frame.measure(ws, hs); frame.layout(0, 0, frame.measuredWidth, frame.measuredHeight)
-            val bmp = android.graphics.Bitmap.createBitmap(frame.width, frame.height, android.graphics.Bitmap.Config.ARGB_8888)
-            frame.draw(android.graphics.Canvas(bmp))
-            java.io.File("build/layout").mkdirs()
-            java.io.FileOutputStream(file).use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        for (greek in listOf(false, true)) {
+            com.polemarxos.nightframe.i18n.Lang.greek = greek
+            Fmt.zone = zone
+            val prefs = com.polemarxos.nightframe.data.Prefs(ctx)
+            prefs.place = place
+            // A cached forecast so that the score shows
+            val start = LocalDate.of(2026, 12, 20).atStartOfDay(zone).toInstant().toEpochMilli() / 1000
+            val n = 24 * 4
+            prefs.forecastJson = """{"hourly":{"time":[${(0 until n).joinToString { (start + it * 3600).toString() }}],"cloud_cover":[${(0 until n).joinToString { "10" }}],"cloud_cover_low":[${(0 until n).joinToString { "0" }}],"cloud_cover_mid":[${(0 until n).joinToString { "5" }}],"cloud_cover_high":[${(0 until n).joinToString { "10" }}]}}"""
+            prefs.forecastKey = String.format(java.util.Locale.US, "%.2f,%.2f", place.lat, place.lon)
+            val now = java.time.ZonedDateTime.of(2026, 12, 20, 19, 30, 0, 0, zone).toInstant().toEpochMilli()
+            val d = com.polemarxos.nightframe.widget.Widgets.data(ctx, now)
+            val W = com.polemarxos.nightframe.widget.Widgets
+            val tag = if (greek) "el" else "en"
+            for ((k, w, h) in listOf(Triple(K.Moon, 60, 60), Triple(K.Moon, 150, 150), Triple(K.Moon, 300, 120), Triple(K.Tonight, 150, 150),
+                    Triple(K.Tonight, 330, 160), Triple(K.Tonight, 330, 250), Triple(K.Events, 150, 150), Triple(K.Events, 330, 160), Triple(K.Events, 330, 250))) {
+                render(ctx, W.pick(ctx, k, d, w.toFloat(), h.toFloat()), w, h, "build/layout/widget_${k.name.lowercase()}_${w}x${h}_$tag.png")
+            }
+            // Picker previews
+            val dir = if (greek) "src/main/res/drawable-el-nodpi" else "src/main/res/drawable-nodpi"
+            render(ctx, W.pick(ctx, K.Moon, d, 170f, 170f), 170, 170, "$dir/widget_preview_moon.png", 0)
+            render(ctx, W.pick(ctx, K.Tonight, d, 330f, 175f), 330, 175, "$dir/widget_preview_tonight.png", 0)
+            render(ctx, W.pick(ctx, K.Events, d, 330f, 175f), 330, 175, "$dir/widget_preview_events.png", 0)
         }
-        render(com.polemarxos.nightframe.widget.Widgets.moonViews(ctx, d), 150, 150, "build/layout/widget_moon.png")
-        render(com.polemarxos.nightframe.widget.Widgets.skyViews(ctx, d), 320, 140, "build/layout/widget_sky.png")
+        com.polemarxos.nightframe.i18n.Lang.greek = false
     }
+
+    private fun render(ctx: Application, rv: android.widget.RemoteViews, wDp: Int, hDp: Int, file: String, bg: Int = 0xFF4B6A7A.toInt()) {
+        val frame = android.widget.FrameLayout(ctx).apply { setBackgroundColor(bg) }
+        val v = rv.apply(ctx, frame)
+        val dd = ctx.resources.displayMetrics.density
+        frame.addView(v, android.widget.FrameLayout.LayoutParams((wDp * dd).toInt(), (hDp * dd).toInt()))
+        val ws = android.view.View.MeasureSpec.makeMeasureSpec((wDp * dd).toInt(), android.view.View.MeasureSpec.EXACTLY)
+        val hs = android.view.View.MeasureSpec.makeMeasureSpec((hDp * dd).toInt(), android.view.View.MeasureSpec.EXACTLY)
+        frame.measure(ws, hs); frame.layout(0, 0, frame.measuredWidth, frame.measuredHeight)
+        val bmp = android.graphics.Bitmap.createBitmap(frame.width, frame.height, android.graphics.Bitmap.Config.ARGB_8888)
+        frame.draw(android.graphics.Canvas(bmp))
+        java.io.File(file).parentFile?.mkdirs()
+        java.io.FileOutputStream(file).use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    // Greek layout check
+    @Config(qualifiers = "w320dp-h640dp-night-xhdpi")
+    @Test fun g1_tonight_el() = shoot("build/layout/tonight_el.png", 1.3f) { com.polemarxos.nightframe.i18n.Lang.greek = true; it.computeNow(); it.tab = Tab.Tonight }
+    @Config(qualifiers = "w360dp-h2600dp-night-xhdpi")
+    @Test fun g2_tonight_all_el() = shoot("build/layout/tonight_all_el.png") { com.polemarxos.nightframe.i18n.Lang.greek = true; it.computeNow(); it.tab = Tab.Tonight }
+    @Config(qualifiers = "w360dp-h2600dp-night-xhdpi")
+    @Test fun g3_events_el() = shoot("build/layout/events_all_el.png") { com.polemarxos.nightframe.i18n.Lang.greek = true; it.computeNow(); it.tab = Tab.Events }
+    @Config(qualifiers = "w320dp-h640dp-night-xhdpi")
+    @Test fun g4_finder_el() = shoot("build/layout/finder_el.png", 1.3f) { com.polemarxos.nightframe.i18n.Lang.greek = true; it.previewPose = 90.0 to 30.0; it.arTarget = com.polemarxos.nightframe.ui.FindTarget.Band; it.showAr = true }
+    @Config(qualifiers = "w360dp-h2600dp-night-xhdpi")
+    @Test fun g5_settings_el() = shoot("build/layout/settings_el.png") { com.polemarxos.nightframe.i18n.Lang.greek = true; it.showSettings = true }
+
+    @org.junit.After fun english() { com.polemarxos.nightframe.i18n.Lang.greek = false }
 }

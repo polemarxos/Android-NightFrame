@@ -1,5 +1,6 @@
 package com.polemarxos.nightframe.ui
 
+import com.polemarxos.nightframe.i18n.tr
 import android.app.Application
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -104,6 +105,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun pickDate(d: LocalDate) { date = d; recompute() }
 
+    /** Switches English / Greek: everything is worked out again in the new language. */
+    fun changeLanguage(code: String) {
+        com.polemarxos.nightframe.i18n.Lang.apply(code)
+        languageVersion++
+        recompute(); loadLong(); seasonKey = null; loadSeason()
+        if (!previewOnly) { viewModelScope.launch(Dispatchers.Default) { runCatching { Widgets.updateAll(ctx) } }; Alerts.schedule(ctx) }
+    }
+
+    /** Bumped on a language change so every screen redraws. */
+    var languageVersion by mutableStateOf(0)
+
     fun setPlace(p: Place, auto: Boolean) {
         place = p; prefs.place = p; prefs.autoLocation = auto
         plannerPin = null
@@ -118,13 +130,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             locating = true
             try {
                 val l = Locator.locate(ctx)
-                if (l == null) { if (!silent) say("Could not get your location. Turn on location or pick a spot on the map."); return@launch }
+                if (l == null) { if (!silent) say(tr("Could not get your location. Turn on location or pick a spot on the map.")); return@launch }
                 val old = place
                 // Small moves (under ~1 km) don't change anything visible: keep the results
                 if (silent && old != null && kotlin.math.abs(old.lat - l.latitude) < 0.01 && kotlin.math.abs(old.lon - l.longitude) < 0.01) return@launch
                 val name = Locator.name(ctx, l.latitude, l.longitude)
                 setPlace(Locator.toPlace(l, name), auto = true)
-                if (!silent) say("Location: ${name.ifEmpty { Locator.coords(Locator.toPlace(l)) }}")
+                if (!silent) say(tr("Location: {0}", name.ifEmpty { Locator.coords(Locator.toPlace(l)) }))
             } finally { locating = false }
         }
     }
@@ -263,9 +275,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             try {
                 val u = Updater.check()
-                if (u != null) update = u else if (manual) say("You have the newest version (${Updater.currentVersion})")
+                if (u != null) update = u else if (manual) say(tr("You have the newest version ({0})", Updater.currentVersion))
             } catch (e: Exception) {
-                if (manual) say("Could not check for updates: ${e.message}")
+                if (manual) say(tr("Could not check for updates: {0}", e.message))
             }
         }
     }
@@ -280,7 +292,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 Updater.install(ctx, apk)
                 update = null
             } catch (e: Exception) {
-                say("Update failed: ${e.message}")
+                say(tr("Update failed: {0}", e.message))
             } finally {
                 updateProgress = null
             }

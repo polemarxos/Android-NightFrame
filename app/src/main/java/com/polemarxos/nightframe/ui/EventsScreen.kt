@@ -1,5 +1,6 @@
 package com.polemarxos.nightframe.ui
 
+import com.polemarxos.nightframe.i18n.tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -36,47 +37,47 @@ fun EventsScreen(vm: AppViewModel) {
     var onlyVisible by rememberSaveable { mutableStateOf(false) }
     var show by rememberSaveable { mutableStateOf(0) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("Eclipses", "Meteors", "Planets").forEachIndexed { i, s -> FilterChip(show == i, { show = i }, label = { Text(s) }) }
+        @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class) androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("Eclipses", "Meteors", "Planets").forEachIndexed { i, s -> FilterChip(show == i, { show = i }, label = { Text(tr(s)) }) }
         }
         if (vm.eventsLoading && vm.eclipses.isEmpty()) LinearProgressIndicator(Modifier.fillMaxWidth())
         val now = Fmt.now()
         when (show) {
             0 -> {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    FilterChip(onlyVisible, { onlyVisible = !onlyVisible }, label = { Text("Only visible from here") })
+                    FilterChip(onlyVisible, { onlyVisible = !onlyVisible }, label = { Text(tr("Only visible from here")) })
                 }
                 val list = vm.eclipses.filter { (it.penumbralEnd ?: it.partialEnd ?: it.peak) > now && (!onlyVisible || it.visibility != Visibility.None) }
-                if (list.isEmpty() && !vm.eventsLoading) Hint("No eclipses in the next 10 years match.")
+                if (list.isEmpty() && !vm.eventsLoading) Hint(tr("No eclipses in the next 10 years match."))
                 list.forEach { EclipseCard(vm, it) }
-                Hint("Never look at the Sun without certified eclipse glasses or a solar filter, also during a partial eclipse.")
+                Hint(tr("Never look at the Sun without certified eclipse glasses or a solar filter, also during a partial eclipse."))
             }
             1 -> {
                 vm.showers.filter { it.peak > now - 86_400_000L }.forEach { ShowerCard(it) }
-                Hint("Meteors per hour: what you could see at the peak from a dark site, with the radiant's height and the moonlight counted in.")
+                Hint(tr("Meteors per hour: what you could see at the peak from a dark site, with the radiant's height and the moonlight counted in."))
             }
             else -> {
-                Section("Planets on ${Fmt.shortDate(vm.date)}") {
+                Section(tr("Planets on {0}", Fmt.shortDate(vm.date))) {
                     vm.planets.forEach { p ->
                         Column {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Dot(planetColor(p.target), 10.dp); Spacer(Modifier.width(8.dp))
                                 Text(p.target.label, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-                                Tag(if (p.visible) "Visible" else "Not visible", if (p.visible) Good else MaterialTheme.colorScheme.onSurfaceVariant)
+                                Tag(if (p.visible) tr("Visible") else tr("Not visible"), if (p.visible) Good else MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            Hint("Rises ${Fmt.time(p.rise)} · sets ${Fmt.time(p.set)} · magnitude ${String.format(Locale.US, "%.1f", p.magnitude)} · in ${p.constellation}")
-                            if (p.visible) Hint("Highest in a dark sky at ${Fmt.time(p.bestMs)}: ${Fmt.deg(p.bestAlt)} high, ${Fmt.dir(p.bestAz)}")
+                            Hint(tr("Rises {0} · sets {1} · magnitude {2} · in {3}", Fmt.time(p.rise), Fmt.time(p.set), String.format(Locale.US, "%.1f", p.magnitude), tr(p.constellation)))
+                            if (p.visible) Hint(tr("Highest in a dark sky at {0}: {1} high, {2}", Fmt.time(p.bestMs), Fmt.deg(p.bestAlt), Fmt.dir(p.bestAz)))
                         }
                     }
                 }
-                Section("Close pairings (next 4 months)") {
+                Section(tr("Close pairings (next 4 months)")) {
                     val list = vm.conjunctions.filter { it.ms > now }
-                    if (list.isEmpty()) Hint("None found.")
+                    if (list.isEmpty()) Hint(tr("None found."))
                     list.forEach { c ->
                         LabelRow("${c.a.label} & ${c.b.label}", "${Fmt.day(c.ms)} · ${String.format(Locale.US, "%.1f", c.separation)}°",
                             if (c.visible) Blue else MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Hint("Grey ones happen in daylight or too low to see from here. Pairs under 2° look best with a telephoto lens.")
+                    Hint(tr("Grey ones happen in daylight or too low to see from here. Pairs under 2° look best with a telephoto lens."))
                 }
             }
         }
@@ -96,26 +97,26 @@ private fun EclipseCard(vm: AppViewModel, e: Eclipse) {
         if (e.visibility != Visibility.None) {
             HorizontalDivider()
             if (e.solar) {
-                LabelRow("Starts", Fmt.time(e.partialStart))
-                e.totalStart?.let { LabelRow(if (e.localKind == EclipseKind.Annular) "Ring starts" else "Totality starts", Fmt.time(it), Gold) }
-                LabelRow("Maximum", "${Fmt.time(e.localPeak)} · Sun ${Fmt.deg(e.localAltitude)} high", color)
-                e.totalEnd?.let { LabelRow(if (e.localKind == EclipseKind.Annular) "Ring ends" else "Totality ends", Fmt.time(it), Gold) }
-                LabelRow("Ends", Fmt.time(e.partialEnd))
+                LabelRow(tr("Starts"), Fmt.time(e.partialStart))
+                e.totalStart?.let { LabelRow(if (e.localKind == EclipseKind.Annular) tr("Ring starts") else tr("Totality starts"), Fmt.time(it), Gold) }
+                LabelRow(tr("Maximum"), tr("{0} · Sun {1} high", Fmt.time(e.localPeak), Fmt.deg(e.localAltitude)), color)
+                e.totalEnd?.let { LabelRow(if (e.localKind == EclipseKind.Annular) tr("Ring ends") else tr("Totality ends"), Fmt.time(it), Gold) }
+                LabelRow(tr("Ends"), Fmt.time(e.partialEnd))
             } else {
-                e.penumbralStart?.let { LabelRow("Penumbra starts", Fmt.time(it)) }
-                e.partialStart?.let { LabelRow("Partial starts", Fmt.time(it)) }
-                e.totalStart?.let { LabelRow("Total starts", Fmt.time(it), Bad) }
-                LabelRow("Maximum", "${Fmt.time(e.peak)} · Moon ${if (e.localAltitude > 0) Fmt.deg(e.localAltitude) + " high" else "below horizon"}", color)
-                e.totalEnd?.let { LabelRow("Total ends", Fmt.time(it), Bad) }
-                e.partialEnd?.let { LabelRow("Partial ends", Fmt.time(it)) }
-                e.penumbralEnd?.let { LabelRow("Penumbra ends", Fmt.time(it)) }
-                if (e.kind == EclipseKind.Penumbral) Hint("Penumbral: only a faint shading of the Moon, hard to notice.")
+                e.penumbralStart?.let { LabelRow(tr("Penumbra starts"), Fmt.time(it)) }
+                e.partialStart?.let { LabelRow(tr("Partial starts"), Fmt.time(it)) }
+                e.totalStart?.let { LabelRow(tr("Total starts"), Fmt.time(it), Bad) }
+                LabelRow(tr("Maximum"), if (e.localAltitude > 0) tr("{0} · Moon {1} high", Fmt.time(e.peak), Fmt.deg(e.localAltitude)) else tr("{0} · Moon below the horizon", Fmt.time(e.peak)), color)
+                e.totalEnd?.let { LabelRow(tr("Total ends"), Fmt.time(it), Bad) }
+                e.partialEnd?.let { LabelRow(tr("Partial ends"), Fmt.time(it)) }
+                e.penumbralEnd?.let { LabelRow(tr("Penumbra ends"), Fmt.time(it)) }
+                if (e.kind == EclipseKind.Penumbral) Hint(tr("Penumbral: only a faint shading of the Moon, hard to notice."))
             }
         }
         if (e.centerLat != null && e.centerLon != null) {
-            TextButton(onClick = { vm.showOnMap(e.centerLat, e.centerLon, "Eclipse centre") }) {
-                Text(String.format(Locale.US, "Centre of the path at maximum: %.1f°%s %.1f°%s – show on map",
-                    kotlin.math.abs(e.centerLat), if (e.centerLat >= 0) "N" else "S", kotlin.math.abs(e.centerLon), if (e.centerLon >= 0) "E" else "W"))
+            TextButton(onClick = { vm.showOnMap(e.centerLat, e.centerLon, tr("Eclipse centre")) }) {
+                Text(tr("Centre of the path at maximum: {0} – show on map", String.format(Locale.US, "%.1f°%s %.1f°%s",
+                    kotlin.math.abs(e.centerLat), if (e.centerLat >= 0) tr("N") else tr("S"), kotlin.math.abs(e.centerLon), if (e.centerLon >= 0) tr("E") else tr("W"))))
             }
         }
     }
@@ -123,14 +124,14 @@ private fun EclipseCard(vm: AppViewModel, e: Eclipse) {
 
 @Composable
 private fun ShowerCard(s: ShowerPeak) {
-    val c = when (s.rating) { "Good" -> Good; "Fair" -> Fair; else -> Bad }
+    val c = when { s.radiantAlt < 10 || s.moonIllumination > 0.6 -> Bad; s.moonIllumination > 0.3 -> Fair; else -> Good }
     Section(s.shower.name, action = { Tag(s.rating, c) }) {
-        LabelRow("Peak", "${Fmt.dayTime(s.peak)} · ${Fmt.until(s.peak)}", Teal)
-        LabelRow("Up to", "${s.shower.zhr} meteors/hour (ZHR)")
-        LabelRow("From here", "about ${s.expected} per hour")
-        LabelRow("Moon", "${(s.moonIllumination * 100).toInt()}% lit")
-        s.bestMs?.let { LabelRow("Best time", "${Fmt.time(it)} · radiant ${Fmt.deg(s.radiantAlt)} high") }
+        LabelRow(tr("Peak"), "${Fmt.dayTime(s.peak)} · ${Fmt.until(s.peak)}", Teal)
+        LabelRow(tr("Up to"), tr("{0} meteors/hour (ZHR)", s.shower.zhr))
+        LabelRow(tr("From here"), tr("about {0} per hour", s.expected))
+        LabelRow(tr("Moon"), tr("{0}% lit", (s.moonIllumination * 100).toInt()))
+        s.bestMs?.let { LabelRow(tr("Best time"), tr("{0} · radiant {1} high", Fmt.time(it), Fmt.deg(s.radiantAlt))) }
         Spacer(Modifier.height(2.dp))
-        Hint("From ${s.shower.parent}. Watch a wide area of sky ~40° away from the radiant; a wide lens on intervals catches the most.")
+        Hint(tr("From {0}. Watch a wide area of sky ~40° away from the radiant; a wide lens on intervals catches the most.", s.shower.parent))
     }
 }

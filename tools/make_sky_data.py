@@ -31,10 +31,11 @@ with open(os.path.join(out, "lines.txt"), "w", encoding="utf-8") as f:
             f.write(" ".join(f"{ra(p[0]):.2f} {p[1]:.2f}" for p in line) + "\n")
 
 with open(os.path.join(out, "names.txt"), "w", encoding="utf-8") as f:
-    f.write("# ra dec rank name\n")
+    f.write("# ra dec rank latin_name|greek_name\n")
     for c in J("constellations.json")["features"]:
         lon, lat = c["geometry"]["coordinates"]
-        f.write(f"{ra(lon):.2f} {lat:.2f} {c['properties']['rank']} {c['properties']['en']}\n")
+        pr = c["properties"]
+        f.write(f"{ra(lon):.2f} {lat:.2f} {pr['rank']} {pr['name']}|{pr.get('el') or pr['name']}\n")
 
 def dist(a, b):
     return math.hypot((a[0] - b[0]) * math.cos(math.radians(a[1])), a[1] - b[1])

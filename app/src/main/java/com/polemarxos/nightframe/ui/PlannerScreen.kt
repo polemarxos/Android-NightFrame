@@ -1,5 +1,6 @@
 package com.polemarxos.nightframe.ui
 
+import com.polemarxos.nightframe.i18n.tr
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.DashPathEffect
@@ -74,10 +75,10 @@ fun bearingsFor(p: Place, vm: AppViewModel): List<Bearing> {
     val moon = MoonCalc.eventsForNight(vm.date, vm.zone, p)
     val core = MilkyWay.night(vm.date, vm.zone, p, stepMin = 10)
     return buildList {
-        sun.sunriseAz?.let { add(Bearing(it, Gold, "Sunrise", Fmt.time(sun.sunrise))) }
-        sun.sunsetAz?.let { add(Bearing(it, Sunset, "Sunset", Fmt.time(sun.sunset))) }
-        moon.forEach { e -> add(Bearing(e.az, if (e.rise) MoonWhite else Color(0xFF9AA3B5), if (e.rise) "Moonrise" else "Moonset", Fmt.time(e.ms))) }
-        if (core.visible) add(Bearing(core.bestAz, Violet, "Core at best", "${Fmt.time(core.bestMs)}, ${Fmt.deg(core.bestAlt)} high"))
+        sun.sunriseAz?.let { add(Bearing(it, Gold, tr("Sunrise"), Fmt.time(sun.sunrise))) }
+        sun.sunsetAz?.let { add(Bearing(it, Sunset, tr("Sunset"), Fmt.time(sun.sunset))) }
+        moon.forEach { e -> add(Bearing(e.az, if (e.rise) MoonWhite else Color(0xFF9AA3B5), if (e.rise) tr("Moonrise") else tr("Moonset"), Fmt.time(e.ms))) }
+        if (core.visible) add(Bearing(core.bestAz, Violet, tr("Core at best"), "${Fmt.time(core.bestMs)}, ${tr("{0} high", Fmt.deg(core.bestAlt))}"))
     }
 }
 
@@ -104,8 +105,8 @@ fun PlannerScreen(vm: AppViewModel) {
             if (vm.previewOnly) Surface(Modifier.fillMaxSize(), color = Color(0xFF1A2338)) {}
             else OsmMap(ctx, pin, bearings + liveBearings) { vm.plannerPin = it }
             Column(Modifier.align(Alignment.TopEnd).padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                AssistChip(onClick = { vm.openFinder(FindTarget.Moon) }, label = { Text("Sky finder") }, leadingIcon = { Icon(Icons.Filled.CameraAlt, null, Modifier.size(18.dp)) })
-                if (vm.plannerPin != null) AssistChip(onClick = { vm.plannerPin = null }, label = { Text("Back to my spot") },
+                AssistChip(onClick = { vm.openFinder(FindTarget.Moon) }, label = { Text(tr("Sky finder")) }, leadingIcon = { Icon(Icons.Filled.CameraAlt, null, Modifier.size(18.dp)) })
+                if (vm.plannerPin != null) AssistChip(onClick = { vm.plannerPin = null }, label = { Text(tr("Back to my spot")) },
                     leadingIcon = { Icon(Icons.Filled.MyLocation, null, Modifier.size(18.dp)) })
             }
         }
@@ -117,16 +118,16 @@ fun PlannerScreen(vm: AppViewModel) {
                 }
                 Slider(minute.toFloat(), { minute = it.toInt(); vm.plannerMinute = minute }, valueRange = 0f..1440f)
                 live.forEach { (t, h) ->
-                    LabelRow(t.label, if (h.alt > -1) "${Fmt.deg(h.alt)} high · ${Fmt.dir(h.az)}" else "below the horizon",
+                    LabelRow(t.label, if (h.alt > -1) "${tr("{0} high", Fmt.deg(h.alt))} · ${Fmt.dir(h.az)}" else tr("below the horizon"),
                         dot = when (t) { Target.Sun -> Gold; Target.Moon -> MoonWhite; else -> Violet })
                 }
                 Spacer(Modifier.size(4.dp))
                 bearings.forEach { b -> LabelRow(b.label, "${b.detail} · ${Fmt.dir(b.az)}", dot = b.color) }
-                Hint("Solid lines: rise, set and the core at its best. Dashed: positions at the slider time. Tap the map to move the pin.")
+                Hint(tr("Solid lines: rise, set and the core at its best. Dashed: positions at the slider time. Tap the map to move the pin."))
                 if (vm.plannerPin != null) Button(onClick = {
                     val p = vm.plannerPin!!
                     vm.setPlace(p.copy(name = ""), auto = false)
-                }) { Icon(Icons.Filled.Check, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Use this spot everywhere") }
+                }) { Icon(Icons.Filled.Check, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(tr("Use this spot everywhere")) }
             }
         }
     }
@@ -213,10 +214,10 @@ fun PickOnMap(vm: AppViewModel, onClose: () -> Unit) {
         }
         Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
             Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(chosen?.let { "Chosen: ${Locator.coords(it)}" } ?: "Tap the map where you will shoot from",
+                Text(chosen?.let { tr("Chosen: {0}", Locator.coords(it)) } ?: tr("Tap the map where you will shoot from"),
                     style = MaterialTheme.typography.bodyMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    androidx.compose.material3.OutlinedButton(onClick = onClose) { Text("Cancel") }
+                    androidx.compose.material3.OutlinedButton(onClick = onClose) { Text(tr("Cancel")) }
                     Button(onClick = {
                         val p = chosen ?: return@Button
                         scope.launch {
@@ -224,7 +225,7 @@ fun PickOnMap(vm: AppViewModel, onClose: () -> Unit) {
                             vm.setPlace(p.copy(name = name), auto = false)
                             onClose()
                         }
-                    }, enabled = chosen != null) { Text("Use this spot") }
+                    }, enabled = chosen != null) { Text(tr("Use this spot")) }
                 }
             }
         }

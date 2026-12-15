@@ -1,7 +1,9 @@
 <resources>
-    <string name="app_name">NightFrame</string>
+    <string name="app_name" translatable="false">NightFrame</string>
     <string name="widget_moon">Moon phase</string>
-    <string name="widget_moon_desc">Tonight\'s Moon and the next full moon</string>
-    <string name="widget_sky">Night sky</string>
-    <string name="widget_sky_desc">Next full moon, eclipse and tonight\'s Milky Way</string>
+    <string name="widget_moon_desc">Tonight\'s Moon and the next full moon. Resize it from 1×1 to 4×2.</string>
+    <string name="widget_sky">Tonight\'s sky</string>
+    <string name="widget_sky_desc">Night score, sunset, golden hour, Milky Way and the Moon. Make it taller for the next eclipses.</string>
+    <string name="widget_events">Eclipses &amp; events</string>
+    <string name="widget_events_desc">Next solar and lunar eclipse, full moon and meteor shower, with dates and countdowns.</string>
 </resources>

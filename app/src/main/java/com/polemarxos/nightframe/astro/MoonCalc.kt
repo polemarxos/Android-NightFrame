@@ -1,5 +1,6 @@
 package com.polemarxos.nightframe.astro
 
+import com.polemarxos.nightframe.i18n.tr
 import io.github.cosinekitty.astronomy.ApsisKind
 import io.github.cosinekitty.astronomy.lunarApsidesAfter
 import io.github.cosinekitty.astronomy.moonQuartersAfter
@@ -17,11 +18,14 @@ data class MoonNow(
     val pos: AltAz,
 ) {
     val waxing get() = phaseAngle < 180
-    val phaseName get() = MoonCalc.phaseName(phaseAngle)
+    val phaseName get() = tr(MoonCalc.phaseName(phaseAngle))
     val percent get() = (illumination * 100).let { if (it > 99.5 && it < 100) 99 else Math.round(it).toInt() }
 }
 
-enum class Quarter(val label: String) { New("New moon"), First("First quarter"), Full("Full moon"), Last("Last quarter") }
+enum class Quarter(private val en: String) {
+    New("New moon"), First("First quarter"), Full("Full moon"), Last("Last quarter");
+    val label: String get() = tr(en)
+}
 
 /** One main phase of the Moon; full moons carry their extra names. */
 data class PhaseEvent(
@@ -35,10 +39,10 @@ data class PhaseEvent(
 ) {
     /** "Full moon · Supermoon · Blue moon" */
     val title: String get() = buildList {
-        add(name ?: quarter.label)
-        if (supermoon) add("Supermoon")
-        if (micromoon) add("Micromoon")
-        if (blueMoon) add("Blue moon")
+        add(name?.let { tr(it) } ?: quarter.label)
+        if (supermoon) add(tr("Supermoon"))
+        if (micromoon) add(tr("Micromoon"))
+        if (blueMoon) add(tr("Blue moon"))
     }.joinToString(" · ")
 }
 

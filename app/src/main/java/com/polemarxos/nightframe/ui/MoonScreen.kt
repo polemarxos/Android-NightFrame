@@ -1,5 +1,6 @@
 package com.polemarxos.nightframe.ui
 
+import com.polemarxos.nightframe.i18n.tr
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -50,42 +51,42 @@ fun MoonScreen(vm: AppViewModel) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         val m = vm.moon
         if (m == null) { LinearProgressIndicator(Modifier.fillMaxWidth()); return@Column }
-        Section(if (vm.date == LocalDate.now(vm.zone)) "Right now" else "${Fmt.shortDate(vm.date)}, 22:00") {
+        Section(if (vm.date == LocalDate.now(vm.zone)) tr("Right now") else "${Fmt.shortDate(vm.date)}, 22:00") {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 MoonPicture(m.phaseAngle, 120.dp, south)
                 Spacer(Modifier.width(16.dp))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(m.phaseName, style = MaterialTheme.typography.titleLarge)
-                    Text("${m.percent}% lit", style = MaterialTheme.typography.titleMedium, color = MoonWhite)
-                    Text("Moon day ${"%.1f".format(java.util.Locale.US, m.ageDays)} of 29.5", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(if (m.waxing) "Waxing (growing)" else "Waning (shrinking)", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(tr("{0}% lit", m.percent), style = MaterialTheme.typography.titleMedium, color = MoonWhite)
+                    Text(tr("Moon day {0} of 29.5", "%.1f".format(java.util.Locale.US, m.ageDays)), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(if (m.waxing) tr("Waxing (growing)") else tr("Waning (shrinking)"), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            LabelRow("Distance", Fmt.km(m.distanceKm))
-            LabelRow("Position", if (m.pos.alt > 0) "${Fmt.deg(m.pos.alt)} high · ${Fmt.dir(m.pos.az)}" else "Below the horizon (${Fmt.dir(m.pos.az)})")
+            LabelRow(tr("Distance"), Fmt.km(m.distanceKm))
+            LabelRow(tr("Position"), if (m.pos.alt > 0) "${tr("{0} high", Fmt.deg(m.pos.alt))} · ${Fmt.dir(m.pos.az)}" else tr("Below the horizon ({0})", Fmt.dir(m.pos.az)))
             vm.moonEvents.forEach { e ->
-                LabelRow(if (e.rise) "Moonrise" else "Moonset",
-                    "${Fmt.time(e.ms)}${if (Sky.localDate(e.ms, vm.zone) != vm.date) " (next day)" else ""} · ${Fmt.dir(e.az)}",
+                LabelRow(if (e.rise) tr("Moonrise") else tr("Moonset"),
+                    "${Fmt.time(e.ms)}${if (Sky.localDate(e.ms, vm.zone) != vm.date) " " + tr("(next day)") else ""} · ${Fmt.dir(e.az)}",
                     dot = if (e.rise) MoonWhite else Color.Gray)
             }
-            FindButton("Find the Moon in the sky") { vm.openFinder(FindTarget.Moon) }
-            Hint("Tip: a full moon looks best in the minutes after moonrise, while the sky is still blue and the Moon sits low next to the landscape.")
+            FindButton(tr("Find the Moon in the sky")) { vm.openFinder(FindTarget.Moon) }
+            Hint(tr("Tip: a full moon looks best in the minutes after moonrise, while the sky is still blue and the Moon sits low next to the landscape."))
         }
         MonthGrid(vm, south)
         val now = Fmt.now()
         val next = vm.phases.filter { it.ms > now }
-        Section("Next phases") {
+        Section(tr("Next phases")) {
             next.take(8).forEach { PhaseRow(it, south) }
         }
         val specials = next.filter { it.quarter == Quarter.Full && (it.supermoon || it.micromoon || it.blueMoon) }
-        Section("Next 12 full moons") {
+        Section(tr("Next 12 full moons")) {
             next.filter { it.quarter == Quarter.Full }.take(12).forEach { PhaseRow(it, south) }
-            if (specials.isEmpty()) Hint("No supermoon, micromoon or blue moon in the next months.")
-            Hint("Supermoon: closer than 363,000 km (looks up to 14% bigger than a micromoon). Blue moon: the second full moon in one calendar month.")
+            if (specials.isEmpty()) Hint(tr("No supermoon, micromoon or blue moon in the next months."))
+            Hint(tr("Supermoon: closer than 363,000 km (looks up to 14% bigger than a micromoon). Blue moon: the second full moon in one calendar month."))
         }
         val blood = vm.eclipses.filter { !it.solar && it.peak > now }.take(4)
-        if (blood.isNotEmpty()) Section("Lunar eclipses") {
-            blood.forEach { e -> LabelRow(e.title.replace(" lunar eclipse", "").replace(" · Blood moon", " (blood moon)"), "${Fmt.dayYear(e.peak)} · ${e.visibility.label}", if (e.bloodMoon) Bad else MoonWhite) }
+        if (blood.isNotEmpty()) Section(tr("Lunar eclipses")) {
+            blood.forEach { e -> LabelRow(e.title, "${Fmt.dayYear(e.peak)} · ${e.visibility.label}", if (e.bloodMoon) Bad else MoonWhite) }
         }
     }
 }
@@ -110,16 +111,16 @@ private fun MonthGrid(vm: AppViewModel, south: Boolean) {
     val phases = remember(month, vm.zone) {
         (1..month.lengthOfMonth()).map { d -> Sky.moonPhaseAngle(month.atDay(d).atTime(22, 0).atZone(vm.zone).toInstant().toEpochMilli()) }
     }
-    Section("${month.month.getDisplayName(TextStyle.FULL, Locale.ENGLISH)} ${month.year}", action = {
+    Section("${month.month.getDisplayName(TextStyle.FULL_STANDALONE, com.polemarxos.nightframe.i18n.Lang.locale).replaceFirstChar { it.uppercase() }} ${month.year}", action = {
         Row {
-            IconButton(onClick = { month = month.minusMonths(1) }) { Icon(Icons.Filled.ChevronLeft, "Previous month") }
-            IconButton(onClick = { month = month.plusMonths(1) }) { Icon(Icons.Filled.ChevronRight, "Next month") }
+            IconButton(onClick = { month = month.minusMonths(1) }) { Icon(Icons.Filled.ChevronLeft, tr("Previous month")) }
+            IconButton(onClick = { month = month.plusMonths(1) }) { Icon(Icons.Filled.ChevronRight, tr("Next month")) }
         }
     }) {
         val firstDow = month.atDay(1).dayOfWeek.value - 1 // Monday first
         Row(Modifier.fillMaxWidth()) {
             java.time.DayOfWeek.entries.forEach { d ->
-                Text(d.getDisplayName(TextStyle.NARROW, Locale.ENGLISH), Modifier.weight(1f), textAlign = TextAlign.Center,
+                Text(d.getDisplayName(TextStyle.NARROW_STANDALONE, com.polemarxos.nightframe.i18n.Lang.locale), Modifier.weight(1f), textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }

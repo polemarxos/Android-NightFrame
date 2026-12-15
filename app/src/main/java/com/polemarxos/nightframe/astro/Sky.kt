@@ -1,5 +1,6 @@
 package com.polemarxos.nightframe.astro
 
+import com.polemarxos.nightframe.i18n.tr
 import io.github.cosinekitty.astronomy.Aberration
 import io.github.cosinekitty.astronomy.Body
 import io.github.cosinekitty.astronomy.Direction
@@ -33,7 +34,7 @@ data class Place(val lat: Double, val lon: Double, val elevation: Double = 0.0, 
 data class AltAz(val alt: Double, val az: Double)
 
 /** What is drawn and searched: the Sun, the Moon, the Milky Way core and the bright planets. */
-enum class Target(val body: Body, val label: String) {
+enum class Target(val body: Body, private val en: String) {
     Sun(Body.Sun, "Sun"),
     Moon(Body.Moon, "Moon"),
     Core(Body.Star1, "Milky Way core"),
@@ -42,6 +43,8 @@ enum class Target(val body: Body, val label: String) {
     Mars(Body.Mars, "Mars"),
     Jupiter(Body.Jupiter, "Jupiter"),
     Saturn(Body.Saturn, "Saturn");
+
+    val label: String get() = tr(en)
 
     companion object {
         val planets = listOf(Mercury, Venus, Mars, Jupiter, Saturn)
@@ -131,7 +134,9 @@ object Sky {
 
     /** 16-point compass name of an azimuth. */
     fun compass(az: Double): String {
-        val names = arrayOf("N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW")
+        val names = if (com.polemarxos.nightframe.i18n.Lang.greek)
+            arrayOf("Β", "ΒΒΑ", "ΒΑ", "ΑΒΑ", "Α", "ΑΝΑ", "ΝΑ", "ΝΝΑ", "Ν", "ΝΝΔ", "ΝΔ", "ΔΝΔ", "Δ", "ΔΒΔ", "ΒΔ", "ΒΒΔ")
+        else arrayOf("N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW")
         val a = ((az % 360) + 360) % 360
         return names[((a + 11.25) / 22.5).toInt() % 16]
     }

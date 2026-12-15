@@ -23,7 +23,9 @@ class SkyCatalog private constructor(
     val milkyWay: List<Ring>,
 ) {
     class Star(val x: Double, val y: Double, val z: Double, val mag: Float, val bv: Float, val name: String)
-    class Label(val x: Double, val y: Double, val z: Double, val rank: Int, val name: String)
+    class Label(val x: Double, val y: Double, val z: Double, val rank: Int, private val latin: String, private val greek: String) {
+        val name: String get() = if (com.polemarxos.nightframe.i18n.Lang.greek) greek else latin
+    }
     /** One outline of the Milky Way; xyz triples. */
     class Ring(val level: Int, val v: DoubleArray)
 
@@ -61,7 +63,8 @@ class SkyCatalog private constructor(
             val names = lines(ctx, "names.txt").map { l ->
                 val p = l.split(' ', limit = 4)
                 val (x, y, z) = vec(p[0].toDouble(), p[1].toDouble())
-                Label(x, y, z, p[2].toInt(), p[3])
+                val n = p[3].split('|')
+                Label(x, y, z, p[2].toInt(), n[0], n.getOrElse(1) { n[0] })
             }
             val mw = lines(ctx, "milkyway.txt").map { l ->
                 val p = l.split(' ')

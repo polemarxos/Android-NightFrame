@@ -1,5 +1,6 @@
 package com.polemarxos.nightframe.ui
 
+import com.polemarxos.nightframe.i18n.tr
 import android.Manifest
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -79,7 +80,7 @@ class MainActivity : ComponentActivity() {
             vm.start()
             intent?.getStringExtra(EXTRA_TAB)?.let { t -> Tab.entries.firstOrNull { it.name == t }?.let(vm::openTab) }
         }
-        setContent { MaterialTheme(colorScheme = AppColors) { App(vm) } }
+        setContent { MaterialTheme(colorScheme = AppColors) { androidx.compose.runtime.key(vm.languageVersion) { App(vm) } } }
     }
 
     override fun onNewIntent(intent: android.content.Intent) {
@@ -111,26 +112,26 @@ fun App(vm: AppViewModel) {
             TopAppBar(
                 title = {
                     Column {
-                        Text(if (vm.showSettings) "Settings" else when (vm.tab) {
-                            Tab.Tonight -> "NightFrame"; Tab.Moon -> "Moon"; Tab.MilkyWay -> "Milky Way"; Tab.Events -> "Sky events"; Tab.Planner -> "Planner"
+                        Text(if (vm.showSettings) tr("Settings") else when (vm.tab) {
+                            Tab.Tonight -> "NightFrame"; Tab.Moon -> tr("Moon"); Tab.MilkyWay -> tr("Milky Way"); Tab.Events -> tr("Sky events"); Tab.Planner -> tr("Planner")
                         })
                         if (!vm.showSettings) vm.place?.let { p ->
                             Text(p.name.ifEmpty { Locator.coords(p) }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 },
-                navigationIcon = { if (vm.showSettings) IconButton(onClick = { vm.showSettings = false }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
-                actions = { if (!vm.showSettings) IconButton(onClick = { vm.showSettings = true }) { Icon(Icons.Filled.Settings, "Settings") } },
+                navigationIcon = { if (vm.showSettings) IconButton(onClick = { vm.showSettings = false }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, tr("Back")) } },
+                actions = { if (!vm.showSettings) IconButton(onClick = { vm.showSettings = true }) { Icon(Icons.Filled.Settings, tr("Settings")) } },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
             )
         },
         bottomBar = {
             if (!vm.showSettings && vm.place != null) NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
-                NavigationBarItem(vm.tab == Tab.Tonight, { vm.openTab(Tab.Tonight) }, { Icon(Icons.Filled.NightsStay, null) }, label = { NavLabel("Tonight") })
-                NavigationBarItem(vm.tab == Tab.Moon, { vm.openTab(Tab.Moon) }, { Icon(Icons.Filled.DarkMode, null) }, label = { NavLabel("Moon") })
-                NavigationBarItem(vm.tab == Tab.MilkyWay, { vm.openTab(Tab.MilkyWay) }, { Icon(Icons.Filled.AutoAwesome, null) }, label = { NavLabel("Milky Way") })
-                NavigationBarItem(vm.tab == Tab.Events, { vm.openTab(Tab.Events) }, { Icon(Icons.Filled.Event, null) }, label = { NavLabel("Events") })
-                NavigationBarItem(vm.tab == Tab.Planner, { vm.openTab(Tab.Planner) }, { Icon(Icons.Filled.Map, null) }, label = { NavLabel("Planner") })
+                NavigationBarItem(vm.tab == Tab.Tonight, { vm.openTab(Tab.Tonight) }, { Icon(Icons.Filled.NightsStay, null) }, label = { NavLabel(tr("Tonight")) })
+                NavigationBarItem(vm.tab == Tab.Moon, { vm.openTab(Tab.Moon) }, { Icon(Icons.Filled.DarkMode, null) }, label = { NavLabel(tr("Moon")) })
+                NavigationBarItem(vm.tab == Tab.MilkyWay, { vm.openTab(Tab.MilkyWay) }, { Icon(Icons.Filled.AutoAwesome, null) }, label = { NavLabel(tr("Milky Way")) })
+                NavigationBarItem(vm.tab == Tab.Events, { vm.openTab(Tab.Events) }, { Icon(Icons.Filled.Event, null) }, label = { NavLabel(tr("Events")) })
+                NavigationBarItem(vm.tab == Tab.Planner, { vm.openTab(Tab.Planner) }, { Icon(Icons.Filled.Map, null) }, label = { NavLabel(tr("Planner")) })
             }
         },
         snackbarHost = { SnackbarHost(snack) },
@@ -167,13 +168,13 @@ fun DateBar(vm: AppViewModel) {
     val today = LocalDate.now(vm.zone)
     Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { vm.pickDate(vm.date.minusDays(1)) }) { Icon(Icons.Filled.ChevronLeft, "Previous day") }
+            IconButton(onClick = { vm.pickDate(vm.date.minusDays(1)) }) { Icon(Icons.Filled.ChevronLeft, tr("Previous day")) }
             TextButton(onClick = { pick = true }, Modifier.weight(1f)) {
-                FitText(if (vm.date == today) "Tonight · ${Fmt.shortDate(vm.date)}" else Fmt.date(vm.date),
+                FitText(if (vm.date == today) tr("Tonight · {0}", Fmt.shortDate(vm.date)) else Fmt.date(vm.date),
                     MaterialTheme.typography.titleSmall.copy(color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.Center))
             }
-            if (vm.date != today) TextButton(onClick = { vm.pickDate(today) }) { Text("Today") }
-            IconButton(onClick = { vm.pickDate(vm.date.plusDays(1)) }) { Icon(Icons.Filled.ChevronRight, "Next day") }
+            if (vm.date != today) TextButton(onClick = { vm.pickDate(today) }) { Text(tr("Today")) }
+            IconButton(onClick = { vm.pickDate(vm.date.plusDays(1)) }) { Icon(Icons.Filled.ChevronRight, tr("Next day")) }
         }
     }
     if (pick) {
@@ -184,9 +185,9 @@ fun DateBar(vm: AppViewModel) {
                 TextButton(onClick = {
                     state.selectedDateMillis?.let { vm.pickDate(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()) }
                     pick = false
-                }) { Text("OK") }
+                }) { Text(tr("OK")) }
             },
-            dismissButton = { TextButton(onClick = { pick = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { pick = false }) { Text(tr("Cancel")) } },
         ) { DatePicker(state) }
     }
 }
@@ -195,7 +196,7 @@ fun DateBar(vm: AppViewModel) {
 @Composable
 private fun Welcome(vm: AppViewModel) {
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
-        if (r.values.any { it }) vm.refreshLocation() else vm.say("Without location access you can pick your spot on the map.")
+        if (r.values.any { it }) vm.refreshLocation() else vm.say(tr("Without location access you can pick your spot on the map."))
     }
     var map by remember { mutableStateOf(false) }
     if (map) { PickOnMap(vm) { map = false }; return }
@@ -205,19 +206,18 @@ private fun Welcome(vm: AppViewModel) {
     ) {
         Spacer(Modifier.height(24.dp))
         MoonPicture(120.0, 120.dp)
-        Text("Welcome to NightFrame", style = MaterialTheme.typography.headlineSmall)
+        Text(tr("Welcome to NightFrame"), style = MaterialTheme.typography.headlineSmall)
         Text(
-            "Plan your night shots: the Milky Way core, the Moon and its phases, golden and blue hour, eclipses, meteor showers and planets. " +
-                "Everything is calculated on your phone for where you are.",
+            tr("Plan your night shots: the Milky Way core, the Moon and its phases, golden and blue hour, eclipses, meteor showers and planets. Everything is calculated on your phone for where you are."),
             textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Button(onClick = { ask.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)) }, enabled = !vm.locating) {
-            Icon(Icons.Filled.MyLocation, null, Modifier.size(18.dp)); Spacer(Modifier.size(8.dp)); Text("Use my location")
+            Icon(Icons.Filled.MyLocation, null, Modifier.size(18.dp)); Spacer(Modifier.size(8.dp)); Text(tr("Use my location"))
         }
-        OutlinedButton(onClick = { map = true }) { Icon(Icons.Filled.Map, null, Modifier.size(18.dp)); Spacer(Modifier.size(8.dp)); Text("Pick a spot on the map") }
-        if (vm.locating) { LinearProgressIndicator(Modifier.fillMaxWidth()); Hint("Finding your location…") }
+        OutlinedButton(onClick = { map = true }) { Icon(Icons.Filled.Map, null, Modifier.size(18.dp)); Spacer(Modifier.size(8.dp)); Text(tr("Pick a spot on the map")) }
+        if (vm.locating) { LinearProgressIndicator(Modifier.fillMaxWidth()); Hint(tr("Finding your location…")) }
         Box(Modifier.height(8.dp))
-        Hint("Your location stays on the phone. Only the cloud forecast (Open-Meteo) and the map tiles (OpenStreetMap) use the internet.")
+        Hint(tr("Your location stays on the phone. Only the cloud forecast (Open-Meteo) and the map tiles (OpenStreetMap) use the internet."))
     }
 }
 
@@ -226,7 +226,7 @@ private fun UpdateDialog(vm: AppViewModel, u: Updater.Update) {
     val p = vm.updateProgress
     AlertDialog(
         onDismissRequest = { if (p == null) vm.update = null },
-        title = { Text("NightFrame ${u.version} is available") },
+        title = { Text(tr("NightFrame {0} is available", u.version)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(u.notes)
@@ -236,7 +236,7 @@ private fun UpdateDialog(vm: AppViewModel, u: Updater.Update) {
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { vm.installUpdate() }, enabled = p == null) { Text("Update now") } },
-        dismissButton = { TextButton(onClick = { vm.update = null }, enabled = p == null) { Text("Later") } },
+        confirmButton = { TextButton(onClick = { vm.installUpdate() }, enabled = p == null) { Text(tr("Update now")) } },
+        dismissButton = { TextButton(onClick = { vm.update = null }, enabled = p == null) { Text(tr("Later")) } },
     )
 }

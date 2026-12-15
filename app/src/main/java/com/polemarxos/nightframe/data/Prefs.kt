@@ -53,6 +53,11 @@ class Prefs(context: Context) {
         get() = p.getInt("lead", 30)
         set(v) = p.edit().putInt("lead", v).apply()
 
+    /** "auto" (the phone's language), "en" or "el". */
+    var language: String
+        get() = p.getString("language", "auto") ?: "auto"
+        set(v) = p.edit().putString("language", v).apply()
+
     var checkUpdates: Boolean
         get() = p.getBoolean("checkUpdates", true)
         set(v) = p.edit().putBoolean("checkUpdates", v).apply()

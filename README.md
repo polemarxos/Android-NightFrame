@@ -39,8 +39,11 @@ All sky calculations run on the phone (Astronomy Engine), for your exact locatio
 - The real shape of the Milky Way glows over the camera picture; or switch to a drawn night sky with stars, constellations, the Milky Way, the Moon and the Sun
 
 **Widgets and alerts**
-- Two home screen widgets: Moon phase, and Night sky (next full moon, next visible eclipse, tonight's Milky Way, tonight's score)
+- Three resizable home screen widgets: **Moon phase** (1×1 to 4×2), **Tonight's sky** (score, sunset, golden hour, Milky Way, Moon; taller: next full moon and eclipses) and **Eclipses & events** (next solar and lunar eclipse, full moon, meteor shower, with countdowns)
 - Alerts: a good night for photos (with the cloud forecast), full moon rise, eclipses (the day before and an hour before), meteor shower peaks, golden hour (optional)
+
+**Languages**
+- English and Greek (Ελληνικά), in the app, the widgets and the alerts
 
 **Other**
 - Location from the phone (no Google services needed) or picked on the map

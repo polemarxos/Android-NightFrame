@@ -1,5 +1,6 @@
 package com.polemarxos.nightframe.astro
 
+import com.polemarxos.nightframe.i18n.tr
 import org.json.JSONObject
 import java.time.LocalDate
 import java.time.ZoneId
@@ -21,11 +22,11 @@ data class NightScore(
     val avgCloud: Int?,
 ) {
     val label get() = when {
-        score >= 80 -> "Excellent"
-        score >= 60 -> "Good"
-        score >= 40 -> "Fair"
-        score >= 20 -> "Poor"
-        else -> "Bad"
+        score >= 80 -> tr("Excellent")
+        score >= 60 -> tr("Good")
+        score >= 40 -> tr("Fair")
+        score >= 20 -> tr("Poor")
+        else -> tr("Bad")
     }
 }
 

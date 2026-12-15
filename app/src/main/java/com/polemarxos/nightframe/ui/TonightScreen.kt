@@ -1,5 +1,6 @@
 package com.polemarxos.nightframe.ui
 
+import com.polemarxos.nightframe.i18n.tr
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -42,56 +43,56 @@ fun TonightScreen(vm: AppViewModel) {
         val sun = vm.sun
         if (sun == null) { LinearProgressIndicator(Modifier.fillMaxWidth()); return@Column }
         ScoreCard(vm)
-        Section("Sun & light") {
-            LabelRow("Sunrise", "${Fmt.time(sun.sunrise)}  ·  ${sun.sunriseAz?.let(Fmt::dir) ?: "—"}", Gold, Gold)
-            LabelRow("Sunset", "${Fmt.time(sun.sunset)}  ·  ${sun.sunsetAz?.let(Fmt::dir) ?: "—"}", Sunset, Sunset)
-            LabelRow("Golden hour (morning)", Fmt.span(sun.morningGolden.start, sun.morningGolden.end), dot = Gold)
-            LabelRow("Golden hour (evening)", Fmt.span(sun.eveningGolden.start, sun.eveningGolden.end), dot = Gold)
-            LabelRow("Blue hour (morning)", Fmt.span(sun.morningBlue.start, sun.morningBlue.end), dot = Blue)
-            LabelRow("Blue hour (evening)", Fmt.span(sun.eveningBlue.start, sun.eveningBlue.end), dot = Blue)
-            LabelRow("Civil twilight", Fmt.span(sun.civilDawn, sun.civilDusk))
-            LabelRow("Nautical twilight", Fmt.span(sun.nauticalDawn, sun.nauticalDusk))
-            LabelRow("Astronomical dark", if (sun.night.ok) Fmt.span(sun.night.start, sun.night.end) else "No full darkness tonight", Violet, Violet)
-            sun.dayLengthMinutes?.let { LabelRow("Day length", Fmt.minutes(it)) }
+        Section(tr("Sun & light")) {
+            LabelRow(tr("Sunrise"), "${Fmt.time(sun.sunrise)}  ·  ${sun.sunriseAz?.let(Fmt::dir) ?: "—"}", Gold, Gold)
+            LabelRow(tr("Sunset"), "${Fmt.time(sun.sunset)}  ·  ${sun.sunsetAz?.let(Fmt::dir) ?: "—"}", Sunset, Sunset)
+            LabelRow(tr("Golden hour (morning)"), Fmt.span(sun.morningGolden.start, sun.morningGolden.end), dot = Gold)
+            LabelRow(tr("Golden hour (evening)"), Fmt.span(sun.eveningGolden.start, sun.eveningGolden.end), dot = Gold)
+            LabelRow(tr("Blue hour (morning)"), Fmt.span(sun.morningBlue.start, sun.morningBlue.end), dot = Blue)
+            LabelRow(tr("Blue hour (evening)"), Fmt.span(sun.eveningBlue.start, sun.eveningBlue.end), dot = Blue)
+            LabelRow(tr("Civil twilight"), Fmt.span(sun.civilDawn, sun.civilDusk))
+            LabelRow(tr("Nautical twilight"), Fmt.span(sun.nauticalDawn, sun.nauticalDusk))
+            LabelRow(tr("Astronomical dark"), if (sun.night.ok) Fmt.span(sun.night.start, sun.night.end) else tr("No full darkness tonight"), Violet, Violet)
+            sun.dayLengthMinutes?.let { LabelRow(tr("Day length"), Fmt.minutes(it)) }
         }
         vm.moon?.let { m ->
-            Section("Moon", Modifier.clickable { vm.openTab(Tab.Moon) }) {
+            Section(tr("Moon"), Modifier.clickable { vm.openTab(Tab.Moon) }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     MoonPicture(m.phaseAngle, 64.dp, south = (vm.place?.lat ?: 0.0) < 0)
                     Spacer(Modifier.width(16.dp))
                     Column(Modifier.weight(1f)) {
                         Text(m.phaseName, style = MaterialTheme.typography.titleMedium)
-                        Text("${m.percent}% lit · day ${"%.1f".format(java.util.Locale.US, m.ageDays)}", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(if (m.pos.alt > 0) "Up now: ${Fmt.deg(m.pos.alt)} high, ${Fmt.dir(m.pos.az)}" else "Below the horizon",
+                        Text(tr("{0}% lit · day {1}", m.percent, "%.1f".format(java.util.Locale.US, m.ageDays)), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(if (m.pos.alt > 0) tr("Up now: {0} high, {1}", Fmt.deg(m.pos.alt), Fmt.dir(m.pos.az)) else tr("Below the horizon"),
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 vm.moonEvents.forEach { e ->
-                    LabelRow(if (e.rise) "Moonrise" else "Moonset", "${Fmt.time(e.ms)}${if (Sky.localDate(e.ms, vm.zone) != vm.date) " next day" else ""} · ${Sky.compass(e.az)}",
+                    LabelRow(if (e.rise) tr("Moonrise") else tr("Moonset"), "${Fmt.time(e.ms)}${if (Sky.localDate(e.ms, vm.zone) != vm.date) " " + tr("next day") else ""} · ${Sky.compass(e.az)}",
                         dot = if (e.rise) MoonWhite else Color.Gray)
                 }
                 vm.phases.firstOrNull { it.quarter == Quarter.Full && it.ms > Fmt.now() }?.let {
-                    LabelRow("Next full moon", "${Fmt.day(it.ms)} · ${Fmt.until(it.ms)}", MoonWhite)
+                    LabelRow(tr("Next full moon"), "${Fmt.day(it.ms)} · ${Fmt.until(it.ms)}", MoonWhite)
                 }
             }
         }
         vm.core?.let { c ->
-            Section("Milky Way core", Modifier.clickable { vm.openTab(Tab.MilkyWay) }, action = { Tag(c.label, coreColor(c.rating, c.visible)) }) {
-                if (!c.visible) Hint("The core does not rise high enough in a dark sky tonight. See the Milky Way tab for the best nights.")
+            Section(tr("Milky Way core"), Modifier.clickable { vm.openTab(Tab.MilkyWay) }, action = { Tag(c.label, coreColor(c.rating, c.visible)) }) {
+                if (!c.visible) Hint(tr("The core does not rise high enough in a dark sky tonight. See the Milky Way tab for the best nights."))
                 else {
-                    LabelRow("Visible (dark sky)", Fmt.span(c.window.start, c.window.end), Violet)
-                    LabelRow("Without moonlight", if (c.moonFree.ok) Fmt.span(c.moonFree.start, c.moonFree.end) else "Moon up the whole time")
-                    LabelRow("Best moment", "${Fmt.time(c.bestMs)} · ${Fmt.deg(c.bestAlt)} high")
-                    LabelRow("Look towards", Fmt.dir(c.bestAz))
+                    LabelRow(tr("Visible (dark sky)"), Fmt.span(c.window.start, c.window.end), Violet)
+                    LabelRow(tr("Without moonlight"), if (c.moonFree.ok) Fmt.span(c.moonFree.start, c.moonFree.end) else tr("Moon up the whole time"))
+                    LabelRow(tr("Best moment"), "${Fmt.time(c.bestMs)} · ${tr("{0} high", Fmt.deg(c.bestAlt))}")
+                    LabelRow(tr("Look towards"), Fmt.dir(c.bestAz))
                 }
             }
         }
         val pl = vm.planets.filter { it.visible }
-        if (pl.isNotEmpty()) Section("Planets tonight") {
+        if (pl.isNotEmpty()) Section(tr("Planets tonight")) {
             pl.forEach { p ->
-                LabelRow(p.target.label, "${Fmt.time(p.bestMs)} · ${Sky.compass(p.bestAz)} · mag ${"%.1f".format(java.util.Locale.US, p.magnitude)}", dot = planetColor(p.target))
+                LabelRow(p.target.label, "${Fmt.time(p.bestMs)} · ${Sky.compass(p.bestAz)} · ${tr("mag")} ${"%.1f".format(java.util.Locale.US, p.magnitude)}", dot = planetColor(p.target))
             }
-            Hint("Time and direction when each is highest in a dark sky. Constellations: ${pl.joinToString { "${it.target.label} in ${it.constellation}" }}.")
+            Hint(tr("Time and direction when each is highest in a dark sky. Constellations: {0}.", pl.joinToString { tr("{0} in {1}", it.target.label, tr(it.constellation)) }))
         }
         NextUp(vm)
     }
@@ -100,8 +101,8 @@ fun TonightScreen(vm: AppViewModel) {
 @Composable
 private fun ScoreCard(vm: AppViewModel) {
     val s = vm.score ?: return
-    Section("Night sky score", action = {
-        if (!vm.previewOnly) IconButton(onClick = { vm.refreshForecast() }) { Icon(Icons.Filled.Refresh, "Refresh forecast") }
+    Section(tr("Night sky score"), action = {
+        if (!vm.previewOnly) IconButton(onClick = { vm.refreshForecast() }) { Icon(Icons.Filled.Refresh, tr("Refresh forecast")) }
     }) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("${s.score}", style = MaterialTheme.typography.displayMedium, color = scoreColor(s.score), fontWeight = FontWeight.Bold)
@@ -110,19 +111,19 @@ private fun ScoreCard(vm: AppViewModel) {
                 Text(s.label, style = MaterialTheme.typography.titleMedium, color = scoreColor(s.score))
                 Text(
                     when {
-                        s.withClouds -> "Clouds in the dark hours: ${s.avgCloud ?: 0}%"
-                        vm.forecastFailed -> "No cloud forecast (offline): moon and darkness only"
-                        else -> "No cloud forecast for this date: moon and darkness only"
+                        s.withClouds -> tr("Clouds in the dark hours: {0}%", s.avgCloud ?: 0)
+                        vm.forecastFailed -> tr("No cloud forecast (offline): moon and darkness only")
+                        else -> tr("No cloud forecast for this date: moon and darkness only")
                     },
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                s.bestMs?.let { Text("Best around ${Fmt.time(it)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                s.bestMs?.let { Text(tr("Best around {0}", Fmt.time(it)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
         }
         HourBars(s)
         if (vm.week.isNotEmpty()) {
             Spacer(Modifier.height(4.dp))
-            Hint("Next 7 nights")
+            Hint(tr("Next 7 nights"))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 vm.week.forEach { n -> DayChip(n, n.date == vm.date, Modifier.weight(1f)) { vm.pickDate(n.date) } }
             }
@@ -137,7 +138,7 @@ private fun DayChip(n: NightScore, selected: Boolean, modifier: Modifier, onClic
         color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         Column(Modifier.padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            FitText(n.date.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.ENGLISH),
+            FitText(n.date.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, com.polemarxos.nightframe.i18n.Lang.locale),
                 MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center))
             FitText("${n.score}", MaterialTheme.typography.titleSmall.copy(color = scoreColor(n.score), fontWeight = FontWeight.Bold, textAlign = TextAlign.Center))
         }
@@ -167,23 +168,36 @@ private fun HourBars(s: NightScore) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
             }
         }
-        Hint("Bars: hourly score · white dot: Moon above the horizon")
+        Hint(tr("Bars: hourly score · white dot: Moon above the horizon"))
     }
 }
 
 @Composable
 private fun NextUp(vm: AppViewModel) {
     val now = Fmt.now()
-    val ecl = vm.eclipses.firstOrNull { (it.penumbralEnd ?: it.partialEnd ?: it.peak) > now }
-    val visEcl = vm.eclipses.firstOrNull { it.peak > now && it.visibility != com.polemarxos.nightframe.astro.Visibility.None && it.kind != io.github.cosinekitty.astronomy.EclipseKind.Penumbral }
+    fun ends(e: com.polemarxos.nightframe.astro.Eclipse) = (e.penumbralEnd ?: e.partialEnd ?: e.peak) > now
+    val solar = vm.eclipses.firstOrNull { it.solar && ends(it) }
+    val lunar = vm.eclipses.firstOrNull { !it.solar && ends(it) }
+    val visible = vm.eclipses.firstOrNull { ends(it) && it.visibility != com.polemarxos.nightframe.astro.Visibility.None && it.kind != io.github.cosinekitty.astronomy.EclipseKind.Penumbral }
     val shower = vm.showers.firstOrNull { it.peak > now - 12 * 3_600_000L }
     val conj = vm.conjunctions.firstOrNull { it.ms > now && it.visible }
-    if (ecl == null && shower == null && conj == null) return
-    Section("Coming up", Modifier.clickable { vm.openTab(Tab.Events) }) {
-        ecl?.let { LabelRow(it.title, "${Fmt.day(it.peak)} · ${Fmt.until(it.peak)}", if (it.bloodMoon) Bad else Gold) }
-        if (visEcl != null && visEcl != ecl) LabelRow("Next one you can see", "${visEcl.title}, ${Fmt.dayYear(visEcl.peak)}", Gold)
-        shower?.let { LabelRow(it.shower.name, "${Fmt.day(it.peak)} · ${it.rating}", Teal) }
-        conj?.let { LabelRow("${it.a.label} & ${it.b.label}", "${Fmt.day(it.ms)} · ${"%.1f".format(java.util.Locale.US, it.separation)}° apart", Blue) }
+    if (solar == null && lunar == null && shower == null && conj == null) return
+    Section(tr("Coming up"), Modifier.clickable { vm.openTab(Tab.Events) }) {
+        solar?.let { EventRow(tr("Next solar eclipse"), it.title, Fmt.dayYear(it.peak), it.visibility.label, Gold) }
+        lunar?.let { EventRow(tr("Next lunar eclipse"), it.title, Fmt.dayYear(it.peak), it.visibility.label, if (it.bloodMoon) Bad else MoonWhite) }
+        if (visible != null && visible != solar && visible != lunar) EventRow(tr("Next eclipse you can see"), visible.title, Fmt.dayYear(visible.peak), Fmt.until(visible.peak), Good)
+        shower?.let { EventRow(tr("Meteor shower"), it.shower.name, Fmt.day(it.peak), it.rating, Teal) }
+        conj?.let { EventRow(tr("Close pairing"), "${it.a.label} & ${it.b.label}", Fmt.day(it.ms), tr("{0}° apart", "%.1f".format(java.util.Locale.US, it.separation)), Blue) }
+    }
+}
+
+/** Small label, a title and the date with extra detail: nothing gets cut on narrow phones. */
+@Composable
+private fun EventRow(label: String, title: String, date: String, detail: String, color: Color) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(title, style = MaterialTheme.typography.bodyLarge, color = color)
+        Text("$date · $detail", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

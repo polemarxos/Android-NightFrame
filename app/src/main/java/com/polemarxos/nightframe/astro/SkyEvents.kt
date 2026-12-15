@@ -1,5 +1,6 @@
 package com.polemarxos.nightframe.astro
 
+import com.polemarxos.nightframe.i18n.tr
 import io.github.cosinekitty.astronomy.Aberration
 import io.github.cosinekitty.astronomy.EquatorEpoch
 import io.github.cosinekitty.astronomy.constellation
@@ -11,7 +12,11 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 
 /** A yearly meteor shower; the peak is found from the Sun's longitude, the radiant is J2000. */
-data class Shower(val name: String, val sunLon: Double, val zhr: Int, val raHours: Double, val dec: Double, val parent: String)
+data class Shower(val en: String, val sunLon: Double, val zhr: Int, val raHours: Double, val dec: Double, private val parentEn: String) {
+    val name: String get() = tr(en)
+    /** "Comet Halley" → "Κομήτης Halley" */
+    val parent: String get() = parentEn.replace("Comet", tr("Comet")).replace("Asteroid", tr("Asteroid"))
+}
 
 data class ShowerPeak(
     val shower: Shower,
@@ -23,10 +28,10 @@ data class ShowerPeak(
     val bestMs: Long?,
 ) {
     val rating get() = when {
-        radiantAlt < 10 -> "Poor from here"
-        moonIllumination > 0.6 -> "Bright moon"
-        moonIllumination > 0.3 -> "Fair"
-        else -> "Good"
+        radiantAlt < 10 -> tr("Poor from here")
+        moonIllumination > 0.6 -> tr("Bright moon")
+        moonIllumination > 0.3 -> tr("Fair")
+        else -> tr("Good")
     }
     /** Meteors per hour you could expect under a dark sky (ZHR reduced by radiant height and moonlight). */
     val expected: Int get() {

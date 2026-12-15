@@ -1,5 +1,13 @@
 # Changes
 
+## 1.3.0
+- Greek translation of the whole app, widgets and alerts (Settings → Language: phone's language, English or Ελληνικά); dates follow the language
+- New widgets, redesigned: Moon phase (1×1, 2×2 and wide), Tonight's sky (score, sunset, golden hour, Milky Way, Moon; taller sizes add the next full moon and eclipses) and the new Eclipses & events widget (next solar and lunar eclipse, full moon, meteor shower)
+- Widget dates are never cut: they get their own column and shrink to fit
+- Real previews in the widget picker, in English and Greek
+- Tonight page: "Coming up" now shows the next solar and the next lunar eclipse separately
+- Sky finder: buttons fit on narrow screens and in Greek
+
 ## 1.2.0
 - Sky finder: new "Band" target that guides you to the brightest part of the Milky Way you can see now (Cygnus, Cassiopeia, Auriga… or the core in summer), or at full darkness
 - The real shape of the Milky Way glows over the camera picture

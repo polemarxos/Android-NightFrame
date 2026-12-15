@@ -1,5 +1,6 @@
 package com.polemarxos.nightframe.notify
 
+import com.polemarxos.nightframe.i18n.tr
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -71,8 +72,8 @@ object Alerts {
                     .filter { it.rise }.minByOrNull { kotlin.math.abs(it.ms - full.ms) } ?: return@forEach
                 val at = rise.ms - lead
                 if (at in now until until) out += Planned("fullrise-${full.ms / 60_000}", at, "plain",
-                    "${full.title} rises at ${hm(rise.ms, zone)}",
-                    "Look ${Sky.compass(rise.az)} (${rise.az.toInt()}°). It's most striking low over the horizon, in the first 20 minutes.", "Moon")
+                    tr("{0} rises at {1}", full.title, hm(rise.ms, zone)),
+                    tr("Look {0} ({1}°). It's most striking low over the horizon, in the first 20 minutes.", Sky.compass(rise.az), rise.az.toInt()), "Moon")
             }
         }
         if (p.notifyEclipse) {
@@ -80,19 +81,19 @@ object Alerts {
                 val start = e.partialStart ?: e.penumbralStart ?: e.peak
                 val dayBefore = Sky.localDate(start, zone).minusDays(1).atTime(18, 0).atZone(zone).toInstant().toEpochMilli()
                 if (dayBefore in now until until) out += Planned("ecl1-${e.peak / 60_000}", dayBefore, "plain",
-                    "Tomorrow: ${e.title}", "${e.localSummary}. Starts ${hm(start, zone)}, maximum ${hm(e.localPeak, zone)}.", "Events")
+                    tr("Tomorrow: {0}", e.title), tr("{0}. Starts {1}, maximum {2}.", e.localSummary, hm(start, zone), hm(e.localPeak, zone)), "Events")
                 val hour = start - 3_600_000L
                 if (hour in now until until) out += Planned("ecl2-${e.peak / 60_000}", hour, "plain",
-                    "${e.title} in one hour", "${e.localSummary}. Maximum at ${hm(e.localPeak, zone)}." +
-                        if (e.solar) " Never look at the Sun without eclipse glasses." else "", "Events")
+                    tr("{0} in one hour", e.title), tr("{0}. Maximum at {1}.", e.localSummary, hm(e.localPeak, zone)) +
+                        if (e.solar) " " + tr("Never look at the Sun without eclipse glasses.") else "", "Events")
             }
         }
         if (p.notifyMeteors) {
             SkyEvents.showerPeaks(now - 2 * 86_400_000L, 5, place).forEach { s ->
                 val evening = Sky.localDate(s.peak - 6 * 3_600_000L, zone).atTime(20, 0).atZone(zone).toInstant().toEpochMilli()
-                if (evening in now until until) out += Planned("meteor-${s.shower.name}-${Sky.localDate(s.peak, zone).year}", evening, "plain",
-                    "${s.shower.name} peak tonight", "About ${s.expected} meteors per hour from here" +
-                        (s.bestMs?.let { ", best around ${hm(it, zone)}" } ?: "") + ". Moon ${(s.moonIllumination * 100).toInt()}% lit.", "Events")
+                if (evening in now until until) out += Planned("meteor-${s.shower.en}-${Sky.localDate(s.peak, zone).year}", evening, "plain",
+                    tr("{0} peak tonight", s.shower.name), tr("About {0} meteors per hour from here", s.expected) +
+                        (s.bestMs?.let { tr(", best around {0}", hm(it, zone)) } ?: "") + ". " + tr("Moon {0}% lit.", (s.moonIllumination * 100).toInt()), "Events")
             }
         }
         if (p.notifyGolden) {
@@ -100,8 +101,8 @@ object Alerts {
                 val sd = SunDay.of(d, zone, place)
                 val g = sd.eveningGolden.start ?: continue
                 val at = g - lead
-                if (at in now until until) out += Planned("golden-$d", at, "plain", "Golden hour at ${hm(g, zone)}",
-                    "Golden light until ${hm(sd.eveningGolden.end ?: g, zone)}, then blue hour until ${hm(sd.eveningBlue.end ?: g, zone)}. Sunset ${hm(sd.sunset ?: g, zone)}.", "Tonight")
+                if (at in now until until) out += Planned("golden-$d", at, "plain", tr("Golden hour at {0}", hm(g, zone)),
+                    tr("Golden light until {0}, then blue hour until {1}. Sunset {2}.", hm(sd.eveningGolden.end ?: g, zone), hm(sd.eveningBlue.end ?: g, zone), hm(sd.sunset ?: g, zone)), "Tonight")
             }
         }
         return out
@@ -112,8 +113,8 @@ object Alerts {
     fun post(ctx: Context, id: Int, title: String, text: String, tab: String) {
         if (Build.VERSION.SDK_INT >= 33 && ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
         val nm = ctx.getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel(CHANNEL, "Sky alerts", NotificationManager.IMPORTANCE_DEFAULT).apply {
-            description = "Good nights, full moon rises, eclipses, meteor showers and golden hour"
+        nm.createNotificationChannel(NotificationChannel(CHANNEL, tr("Sky alerts"), NotificationManager.IMPORTANCE_DEFAULT).apply {
+            description = tr("Good nights, full moon rises, eclipses, meteor showers and golden hour")
         })
         val open = PendingIntent.getActivity(ctx, id, Intent(ctx, MainActivity::class.java).putExtra(MainActivity.EXTRA_TAB, tab)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
@@ -165,9 +166,9 @@ class AlertWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx,
                 val s = Scoring.night(date, zone, place, clouds)
                 if (!s.withClouds || s.score < prefs.goodScore) return Result.success()
                 val core = MilkyWay.night(date, zone, place)
-                val extra = if (core.moonFree.ok) " Milky Way core ${Alerts.hm(core.moonFree.start!!, zone)}–${Alerts.hm(core.moonFree.end!!, zone)}, ${Sky.compass(core.bestAz)}." else ""
-                Alerts.post(ctx, id, "Tonight looks great: ${s.score}/100",
-                    "${s.label}: ${s.avgCloud ?: 0}% clouds in the dark hours" + (s.bestMs?.let { ", best around ${Alerts.hm(it, zone)}" } ?: "") + "." + extra, "Tonight")
+                val extra = if (core.moonFree.ok) " " + tr("Milky Way core {0}–{1}, {2}.", Alerts.hm(core.moonFree.start!!, zone), Alerts.hm(core.moonFree.end!!, zone), Sky.compass(core.bestAz)) else ""
+                Alerts.post(ctx, id, tr("Tonight looks great: {0}/100", s.score),
+                    tr("{0}: {1}% clouds in the dark hours", s.label, s.avgCloud ?: 0) + (s.bestMs?.let { tr(", best around {0}", Alerts.hm(it, zone)) } ?: "") + "." + extra, "Tonight")
             }
             else -> Alerts.post(ctx, id, d.getString("title") ?: "NightFrame", d.getString("text") ?: "", d.getString("tab") ?: "Tonight")
         }

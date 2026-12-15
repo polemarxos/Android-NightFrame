@@ -1,5 +1,6 @@
 package com.polemarxos.nightframe.ui
 
+import com.polemarxos.nightframe.i18n.tr
 import android.Manifest
 import android.app.Activity
 import android.content.Context
@@ -88,7 +89,10 @@ import kotlin.math.sin
 import kotlin.math.tan
 
 /** Which object the finder looks for. */
-enum class FindTarget(val label: String) { Moon("Moon"), MilkyWay("Core"), Band("Band") }
+enum class FindTarget(private val en: String) {
+    Moon("Moon"), MilkyWay("Core"), Band("Band");
+    val label: String get() = tr(en)
+}
 
 /** Phone orientation from the rotation-vector sensor, smoothed. Holds the device→world matrix (world: x east, y magnetic north, z up). */
 private class Orientation(ctx: Context) : SensorEventListener {
@@ -146,11 +150,11 @@ private fun goal(target: FindTarget, later: Boolean, place: Place, now: Long): G
         val m = MoonCalc.now(t, place)
         val pos = Sky.altAz(Target.Moon, t, place)
         val note = when {
-            later && nextRise == null -> "No moonrise in the next day."
-            !later && pos.alt < 0 -> "Below the horizon now." + (nextRise?.let { " It rises at ${Fmt.time(it)}: tap Moonrise." } ?: "")
+            later && nextRise == null -> tr("No moonrise in the next day.")
+            !later && pos.alt < 0 -> tr("Below the horizon now.") + (nextRise?.let { " " + tr("It rises at {0}: tap Moonrise.", Fmt.time(it)) } ?: "")
             else -> null
         }
-        Goal(t, pos, "Moon · ${m.phaseName} · ${m.percent}% lit", "${Fmt.deg(pos.alt)} high · ${Fmt.dir(pos.az)}", note)
+        Goal(t, pos, "${tr("Moon")} · ${m.phaseName} · ${tr("{0}% lit", m.percent)}", "${tr("{0} high", Fmt.deg(pos.alt))} · ${Fmt.dir(pos.az)}", note)
     }
     FindTarget.MilkyWay -> {
         // After midnight it is still last evening's night
@@ -160,12 +164,12 @@ private fun goal(target: FindTarget, later: Boolean, place: Place, now: Long): G
         val t = if (later) night.bestMs ?: now else now
         val pos = Sky.altAz(Target.Core, t, place)
         val note = when {
-            later && !night.visible -> "The core is not up in a dark sky tonight. Shown: where it is now."
-            !later && pos.alt < 0 -> "Below the horizon now." + if (night.visible) " Tap Best time for tonight." else ""
-            !later && Sky.altAz(Target.Sun, now, place).alt > -12 -> "The sky is still too bright to see it." + if (night.visible) " Best at ${Fmt.time(night.bestMs)}." else ""
+            later && !night.visible -> tr("The core is not up in a dark sky tonight. Shown: where it is now.")
+            !later && pos.alt < 0 -> tr("Below the horizon now.") + if (night.visible) " " + tr("Tap Best time for tonight.") else ""
+            !later && Sky.altAz(Target.Sun, now, place).alt > -12 -> tr("The sky is still too bright to see it.") + if (night.visible) " " + tr("Best at {0}.", Fmt.time(night.bestMs)) else ""
             else -> null
         }
-        Goal(t, pos, "Milky Way core (in Sagittarius)", "${Fmt.deg(pos.alt)} high · ${Fmt.dir(pos.az)}", note)
+        Goal(t, pos, tr("Milky Way core (in Sagittarius)"), "${tr("{0} high", Fmt.deg(pos.alt))} · ${Fmt.dir(pos.az)}", note)
     }
 }
 
@@ -195,12 +199,12 @@ private fun bandGoal(later: Boolean, place: Place, now: Long): Goal {
     val up = pos.alt >= 12
     val sun = Sky.altAz(Target.Sun, t, place).alt
     val note = when {
-        later && (dusk == null || dusk <= now) -> if (dusk == null) "No full darkness tonight." else "It is already fully dark."
-        !up -> "The Milky Way is too low in the sky right now."
-        sun > -12 -> "Still too bright to see it." + (dusk?.takeIf { it > now }?.let { " Full darkness at ${Fmt.time(it)}." } ?: "")
-        else -> "Follow the faint glowing band from here across the sky."
+        later && (dusk == null || dusk <= now) -> if (dusk == null) tr("No full darkness tonight.") else tr("It is already fully dark.")
+        !up -> tr("The Milky Way is too low in the sky right now.")
+        sun > -12 -> tr("Still too bright to see it.") + (dusk?.takeIf { it > now }?.let { " " + tr("Full darkness at {0}.", Fmt.time(it)) } ?: "")
+        else -> tr("Follow the faint glowing band from here across the sky.")
     }
-    return Goal(t, pos, if (up) "Brightest part: ${bandPart(l).first}" else "Milky Way band", "${Fmt.deg(pos.alt)} high · ${Fmt.dir(pos.az)}", note)
+    return Goal(t, pos, if (up) tr("Brightest part: {0}", tr(bandPart(l).first)) else tr("Milky Way band"), "${tr("{0} high", Fmt.deg(pos.alt))} · ${Fmt.dir(pos.az)}", note)
 }
 
 @Composable
@@ -235,7 +239,7 @@ fun ArScreen(vm: AppViewModel) {
     val sunPos = remember(g.ms) { Sky.altAz(Target.Sun, g.ms, place) }
     val phase = remember(g.ms) { Sky.moonPhaseAngle(g.ms) }
     val color = when (target) { FindTarget.Moon -> MoonWhite; else -> Violet }
-    val name = when (target) { FindTarget.Moon -> "Moon"; FindTarget.MilkyWay -> "Milky Way core"; FindTarget.Band -> "Milky Way" }
+    val name = when (target) { FindTarget.Moon -> tr("Moon"); FindTarget.MilkyWay -> tr("Milky Way core"); FindTarget.Band -> tr("Milky Way") }
     // Space taken by the top bar and the bottom card: the arrows stay between them
     var topPx by remember { mutableFloatStateOf(0f) }
     var cardTopPx by remember { mutableFloatStateOf(0f) }
@@ -313,13 +317,13 @@ fun ArScreen(vm: AppViewModel) {
                 if (p != null && last != null) drawLine(Color(0x88FFFFFF), last, p, 1.dp.toPx())
                 last = p
             }
-            listOf(0 to "N", 45 to "NE", 90 to "E", 135 to "SE", 180 to "S", 225 to "SW", 270 to "W", 315 to "NW").forEach { (a, n) ->
+            listOf(0, 45, 90, 135, 180, 225, 270, 315).map { it to Sky.compass(it.toDouble()) }.forEach { (a, n) ->
                 project(AltAz(0.0, a.toDouble()))?.let { label(n, it + Offset(0f, 22.dp.toPx()), Color(0xCCFFFFFF), if (n.length == 1) 15f else 12f, bold = n.length == 1) }
             }
             // In the drawn sky the Sun and Moon are always shown
             if (drawn) {
-                if (target != FindTarget.Moon) project(moonPos)?.let { moon(it, 10.dp.toPx(), phase, place.lat < 0); label("Moon", it + Offset(0f, 26.dp.toPx()), MoonWhite, 12f) }
-                project(sunPos)?.let { drawCircle(Gold, 12.dp.toPx(), it); label("Sun", it + Offset(0f, 30.dp.toPx()), Gold, 12f) }
+                if (target != FindTarget.Moon) project(moonPos)?.let { moon(it, 10.dp.toPx(), phase, place.lat < 0); label(tr("Moon"), it + Offset(0f, 26.dp.toPx()), MoonWhite, 12f) }
+                project(sunPos)?.let { drawCircle(Gold, 12.dp.toPx(), it); label(tr("Sun"), it + Offset(0f, 30.dp.toPx()), Gold, 12f) }
             }
 
             // The target: a marker when on screen, else an arrow at the edge pointing to it
@@ -365,12 +369,12 @@ fun ArScreen(vm: AppViewModel) {
                 .onGloballyPositioned { topPx = it.boundsInRoot().bottom },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = { vm.showAr = false }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = Color.White) }
-            Text("Sky finder", color = Color.White, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            IconButton(onClick = { vm.showAr = false }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, tr("Back"), tint = Color.White) }
+            FitText(tr("Sky finder"), MaterialTheme.typography.titleMedium.copy(color = Color.White), Modifier.weight(1f).padding(end = 8.dp))
             SingleChoiceSegmentedButtonRow {
                 SegmentedButton(!drawn, { vm.arDrawnSky = false; if (!granted && !vm.previewOnly) ask.launch(Manifest.permission.CAMERA) },
-                    SegmentedButtonDefaults.itemShape(0, 2), icon = {}) { Text("Camera") }
-                SegmentedButton(drawn, { vm.arDrawnSky = true }, SegmentedButtonDefaults.itemShape(1, 2), icon = {}) { Text("Sky") }
+                    SegmentedButtonDefaults.itemShape(0, 2), icon = {}) { FitText(tr("Camera"), MaterialTheme.typography.labelLarge.copy(color = androidx.compose.material3.LocalContentColor.current)) }
+                SegmentedButton(drawn, { vm.arDrawnSky = true }, SegmentedButtonDefaults.itemShape(1, 2), icon = {}) { FitText(tr("Sky"), MaterialTheme.typography.labelLarge.copy(color = androidx.compose.material3.LocalContentColor.current)) }
             }
         }
 
@@ -383,26 +387,26 @@ fun ArScreen(vm: AppViewModel) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                     FindTarget.entries.forEachIndexed { i, t ->
-                        SegmentedButton(target == t, { vm.arTarget = t; later = false }, SegmentedButtonDefaults.itemShape(i, 3), icon = {}) { Text(t.label) }
+                        SegmentedButton(target == t, { vm.arTarget = t; later = false }, SegmentedButtonDefaults.itemShape(i, 3), icon = {}) { FitText(t.label, MaterialTheme.typography.labelLarge.copy(color = androidx.compose.material3.LocalContentColor.current)) }
                     }
                 }
                 Text(
                     when {
-                        !orient.available -> "This phone has no compass sensor"
-                        centered -> "Right in front of you"
+                        !orient.available -> tr("This phone has no compass sensor")
+                        centered -> tr("Right in front of you")
                         else -> guidance(turn, tilt)
                     },
                     style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold,
                     color = if (centered) Good else Color.White, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
                 )
                 Text(g.title, color = color, style = MaterialTheme.typography.titleSmall, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
-                Text("${if (later) Fmt.dayTime(g.ms) else "Now"} · ${g.detail}", color = Color(0xCCFFFFFF),
+                Text("${if (later) Fmt.dayTime(g.ms) else tr("Now")} · ${g.detail}", color = Color(0xCCFFFFFF),
                     style = MaterialTheme.typography.bodyMedium, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
                 g.note?.let { Text(it, color = Fair, style = MaterialTheme.typography.bodySmall, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center) }
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                    SegmentedButton(!later, { later = false }, SegmentedButtonDefaults.itemShape(0, 2), icon = {}) { Text("Now") }
+                    SegmentedButton(!later, { later = false }, SegmentedButtonDefaults.itemShape(0, 2), icon = {}) { FitText(tr("Now"), MaterialTheme.typography.labelLarge.copy(color = androidx.compose.material3.LocalContentColor.current)) }
                     SegmentedButton(later, { later = true }, SegmentedButtonDefaults.itemShape(1, 2), icon = {}) {
-                        Text(when (target) { FindTarget.Moon -> "Moonrise"; FindTarget.MilkyWay -> "Best time"; FindTarget.Band -> "Full dark" })
+                        FitText(when (target) { FindTarget.Moon -> tr("Moonrise"); FindTarget.MilkyWay -> tr("Best time"); FindTarget.Band -> tr("Full dark") }, MaterialTheme.typography.labelLarge.copy(color = androidx.compose.material3.LocalContentColor.current))
                     }
                 }
             }
@@ -413,9 +417,9 @@ fun ArScreen(vm: AppViewModel) {
 /** "Turn right 42° · Tilt up 12°" */
 private fun guidance(turn: Double, tilt: Double): String {
     val parts = mutableListOf<String>()
-    if (abs(turn) >= 4) parts += "Turn ${if (turn > 0) "right" else "left"} ${abs(turn).roundToInt()}°"
-    if (abs(tilt) >= 4) parts += "Tilt ${if (tilt > 0) "up" else "down"} ${abs(tilt).roundToInt()}°"
-    return parts.joinToString(" · ").ifEmpty { "Almost there" }
+    if (abs(turn) >= 4) parts += if (turn > 0) tr("Turn right {0}°", abs(turn).roundToInt()) else tr("Turn left {0}°", abs(turn).roundToInt())
+    if (abs(tilt) >= 4) parts += if (tilt > 0) tr("Tilt up {0}°", abs(tilt).roundToInt()) else tr("Tilt down {0}°", abs(tilt).roundToInt())
+    return parts.joinToString(" · ").ifEmpty { tr("Almost there") }
 }
 
 /** A solid arrow at [at] pointing at [deg] (screen angle: 0 = right, 90 = down). */

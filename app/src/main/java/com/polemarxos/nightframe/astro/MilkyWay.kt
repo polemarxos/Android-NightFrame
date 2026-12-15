@@ -1,5 +1,6 @@
 package com.polemarxos.nightframe.astro
 
+import com.polemarxos.nightframe.i18n.tr
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -21,11 +22,11 @@ data class CoreNight(
 ) {
     val visible get() = window.ok
     val label get() = when {
-        !visible -> "Not visible"
-        rating >= 70 -> "Excellent"
-        rating >= 45 -> "Good"
-        rating >= 20 -> "Fair"
-        else -> "Poor"
+        !visible -> tr("Not visible")
+        rating >= 70 -> tr("Excellent")
+        rating >= 45 -> tr("Good")
+        rating >= 20 -> tr("Fair")
+        else -> tr("Poor")
     }
 }
 

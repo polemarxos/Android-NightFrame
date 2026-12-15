@@ -1,5 +1,6 @@
 package com.polemarxos.nightframe.ui
 
+import com.polemarxos.nightframe.i18n.tr
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -40,26 +41,26 @@ fun MilkyWayScreen(vm: AppViewModel) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         val c = vm.core
         if (c == null) { LinearProgressIndicator(Modifier.fillMaxWidth()); return@Column }
-        Section("Galactic core tonight", action = { Tag(c.label, coreColor(c.rating, c.visible)) }) {
+        Section(tr("Galactic core tonight"), action = { Tag(c.label, coreColor(c.rating, c.visible)) }) {
             if (c.visible) {
-                LabelRow("Visible (dark sky)", Fmt.span(c.window.start, c.window.end), Violet, Violet)
-                LabelRow("Without moonlight", if (c.moonFree.ok) "${Fmt.span(c.moonFree.start, c.moonFree.end)} (${Fmt.minutes(c.moonFree.minutes)})" else "Moon up the whole time")
-                LabelRow("Best moment", Fmt.time(c.bestMs), Gold)
-                LabelRow("Height then", Fmt.deg(c.bestAlt))
-                LabelRow("Direction then", Fmt.dir(c.bestAz))
-            } else Hint("Not visible tonight: the core is below ${MilkyWay.minAltitude.toInt()}° whenever the sky is fully dark.")
-            LabelRow("Core rises", c.coreRise?.let { "${Fmt.dayTime(it)}" } ?: "—")
-            LabelRow("Core sets", c.coreSet?.let { "${Fmt.dayTime(it)}" } ?: "—")
-            LabelRow("Moon", "${(c.moonIllumination * 100).toInt()}% lit")
-            FindButton("Find the core in the sky") { vm.openFinder(FindTarget.MilkyWay) }
-            FindButton("Find the Milky Way band") { vm.openFinder(FindTarget.Band) }
+                LabelRow(tr("Visible (dark sky)"), Fmt.span(c.window.start, c.window.end), Violet, Violet)
+                LabelRow(tr("Without moonlight"), if (c.moonFree.ok) "${Fmt.span(c.moonFree.start, c.moonFree.end)} (${Fmt.minutes(c.moonFree.minutes)})" else tr("Moon up the whole time"))
+                LabelRow(tr("Best moment"), Fmt.time(c.bestMs), Gold)
+                LabelRow(tr("Height then"), Fmt.deg(c.bestAlt))
+                LabelRow(tr("Direction then"), Fmt.dir(c.bestAz))
+            } else Hint(tr("Not visible tonight: the core is below {0}° whenever the sky is fully dark.", MilkyWay.minAltitude.toInt()))
+            LabelRow(tr("Core rises"), c.coreRise?.let { "${Fmt.dayTime(it)}" } ?: "—")
+            LabelRow(tr("Core sets"), c.coreSet?.let { "${Fmt.dayTime(it)}" } ?: "—")
+            LabelRow(tr("Moon"), tr("{0}% lit", (c.moonIllumination * 100).toInt()))
+            FindButton(tr("Find the core in the sky")) { vm.openFinder(FindTarget.MilkyWay) }
+            FindButton(tr("Find the Milky Way band")) { vm.openFinder(FindTarget.Band) }
         }
         NightChart(vm)
         Season(vm)
-        Section("Tips") {
-            Hint("• Go at least 30–50 km from city lights and face the core's direction.")
-            Hint("• A thin crescent (under 15%) or a moon below the horizon keeps the sky dark.")
-            Hint("• The core is the bright centre of the galaxy, in Sagittarius. From Europe the best months are April to September; in early spring it rises only before dawn, in late summer it is up right after dusk.")
+        Section(tr("Tips")) {
+            Hint(tr("• Go at least 30–50 km from city lights and face the core's direction."))
+            Hint(tr("• A thin crescent (under 15%) or a moon below the horizon keeps the sky dark."))
+            Hint(tr("• The core is the bright centre of the galaxy, in Sagittarius. From Europe the best months are April to September; in early spring it rises only before dawn, in late summer it is up right after dusk."))
         }
     }
 }
@@ -75,7 +76,7 @@ private fun NightChart(vm: AppViewModel) {
             Triple(t, Sky.altAz(Target.Core, t, p).alt, Sky.altAz(Target.Moon, t, p).alt) to Sky.altAz(Target.Sun, t, p, refraction = false).alt
         }
     }
-    Section("Tonight's sky, 18:00 – 06:00") {
+    Section(tr("Tonight's sky, 18:00 – 06:00")) {
         Canvas(Modifier.fillMaxWidth().height(150.dp)) {
             val n = data.size - 1
             fun x(i: Int) = size.width * i / n
@@ -109,18 +110,18 @@ private fun NightChart(vm: AppViewModel) {
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Dot(Violet); Spacer(Modifier.width(6.dp)); Hint("Core height"); Spacer(Modifier.width(16.dp))
-            Dot(MoonWhite); Spacer(Modifier.width(6.dp)); Hint("Moon height")
+            Dot(Violet); Spacer(Modifier.width(6.dp)); Hint(tr("Core height")); Spacer(Modifier.width(16.dp))
+            Dot(MoonWhite); Spacer(Modifier.width(6.dp)); Hint(tr("Moon height"))
         }
-        Hint("Darker background = darker sky. Dashed line: 10° above the horizon.")
+        Hint(tr("Darker background = darker sky. Dashed line: 10° above the horizon."))
     }
 }
 
 @Composable
 private fun Season(vm: AppViewModel) {
     val nights = vm.season
-    Section("Milky Way season (next 12 months)") {
-        if (nights.isEmpty()) { LinearProgressIndicator(Modifier.fillMaxWidth()); Hint("Checking every night of the year…"); return@Section }
+    Section(tr("Milky Way season (next 12 months)")) {
+        if (nights.isEmpty()) { LinearProgressIndicator(Modifier.fillMaxWidth()); Hint(tr("Checking every night of the year…")); return@Section }
         // Moon-free rating per month
         val months = nights.groupBy { it.date.withDayOfMonth(1) }.toList().take(12)
         Canvas(Modifier.fillMaxWidth().height(90.dp)) {
@@ -134,18 +135,18 @@ private fun Season(vm: AppViewModel) {
         }
         Row(Modifier.fillMaxWidth()) {
             months.forEach { (m, _) ->
-                Text(m.month.getDisplayName(TextStyle.NARROW, Locale.ENGLISH), Modifier.weight(1f), textAlign = TextAlign.Center,
+                Text(m.month.getDisplayName(TextStyle.NARROW_STANDALONE, com.polemarxos.nightframe.i18n.Lang.locale), Modifier.weight(1f), textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        if (vm.seasonLoading) Hint("Still checking…")
+        if (vm.seasonLoading) Hint(tr("Still checking…"))
         val best = MilkyWay.bestNights(nights, 10)
-        if (best.isEmpty()) Hint("No good nights found yet.")
+        if (best.isEmpty()) Hint(tr("No good nights found yet."))
         else {
             Spacer(Modifier.height(4.dp))
-            Text("Best nights", style = MaterialTheme.typography.titleSmall)
+            Text(tr("Best nights"), style = MaterialTheme.typography.titleSmall)
             best.forEach { n -> BestNightRow(n) { vm.pickDate(n.date); vm.openTab(Tab.Tonight) } }
-            Hint("Tap a night to plan it.")
+            Hint(tr("Tap a night to plan it."))
         }
     }
 }
@@ -156,7 +157,7 @@ private fun BestNightRow(n: CoreNight, onClick: () -> Unit) {
         Column(Modifier.weight(1f)) {
             Text(if (n.date.year == Sky.localDate(Fmt.now(), Fmt.zone).year) Fmt.shortDate(n.date) else "${Fmt.shortDate(n.date)} ${n.date.year}",
                 style = MaterialTheme.typography.bodyMedium)
-            Text("${Fmt.span(n.moonFree.start, n.moonFree.end)} · ${Fmt.dir(n.bestAz)} · ${Fmt.deg(n.bestAlt)} high",
+            Text("${Fmt.span(n.moonFree.start, n.moonFree.end)} · ${Fmt.dir(n.bestAz)} · ${tr("{0} high", Fmt.deg(n.bestAlt))}",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Tag(n.label, coreColor(n.rating, n.visible))

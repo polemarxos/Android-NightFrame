@@ -1,5 +1,6 @@
 package com.polemarxos.nightframe.ui
 
+import com.polemarxos.nightframe.i18n.tr
 import androidx.compose.foundation.Canvas
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.foundation.layout.Arrangement
@@ -163,8 +164,8 @@ object Fmt {
     /** Fixed "now" for screenshots; null = the real time. */
     var fixedNow: Long? = null
     fun now(): Long = fixedNow ?: System.currentTimeMillis()
-    // The app is in English: dates too, whatever the phone's language
-    private fun f(p: String) = DateTimeFormatter.ofPattern(p, Locale.ENGLISH)
+    // Dates in the app's language (English or Greek), whatever the phone's language
+    private fun f(p: String) = DateTimeFormatter.ofPattern(p, com.polemarxos.nightframe.i18n.Lang.locale)
     fun time(ms: Long?): String = ms?.let { Instant.ofEpochMilli(it).atZone(zone).format(f("HH:mm")) } ?: "—"
     fun day(ms: Long): String = Instant.ofEpochMilli(ms).atZone(zone).format(f("EEE d MMM"))
     fun dayYear(ms: Long): String = Instant.ofEpochMilli(ms).atZone(zone).format(f("EEE d MMM yyyy"))
@@ -174,18 +175,18 @@ object Fmt {
     fun span(a: Long?, b: Long?) = if (a == null && b == null) "—" else "${time(a)} – ${time(b)}"
     fun deg(v: Double) = String.format(Locale.US, "%.0f°", v)
     fun dir(az: Double) = String.format(Locale.US, "%s %.0f°", Sky.compass(az), (az % 360 + 360) % 360)
-    fun minutes(m: Int) = if (m >= 60) "${m / 60} h ${m % 60} min" else "$m min"
+    fun minutes(m: Int) = if (m >= 60) tr("{0} h {1} min", m / 60, m % 60) else tr("{0} min", m)
     fun km(v: Double) = String.format(Locale.US, "%,d km", v.toLong())
     /** "in 3 days", "in 5 h", "today", "2 days ago" */
     fun until(ms: Long, now: Long = now()): String {
         val d = ms - now
         val h = abs(d) / 3_600_000
         return when {
-            d < 0 && h < 1 -> "now"
-            d < 0 -> if (h < 48) "$h h ago" else "${h / 24} days ago"
-            h < 1 -> "in ${d / 60_000} min"
-            h < 48 -> "in $h h"
-            else -> "in ${h / 24} days"
+            d < 0 && h < 1 -> tr("now")
+            d < 0 -> if (h < 48) tr("{0} h ago", h) else tr("{0} days ago", h / 24)
+            h < 1 -> tr("in {0} min", d / 60_000)
+            h < 48 -> tr("in {0} h", h)
+            else -> tr("in {0} days", h / 24)
         }
     }
 }

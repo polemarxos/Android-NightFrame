@@ -1,5 +1,6 @@
 package com.polemarxos.nightframe.update
 
+import com.polemarxos.nightframe.i18n.tr
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -51,7 +52,7 @@ object Updater {
             else if (best == null && a.optString("name").endsWith(".apk", true)) best = a
         }
         best ?: return null
-        val notes = o.optString("body").substringBefore("### ").trim().ifEmpty { "Bug fixes and improvements." }
+        val notes = o.optString("body").substringBefore("### ").trim().ifEmpty { tr("Bug fixes and improvements.") }
         return Update(o.optString("tag_name").removePrefix("v"), notes, best.optString("browser_download_url"), best.optLong("size"))
     }
 
@@ -66,7 +67,7 @@ object Updater {
             url = c.getHeaderField("Location"); c.disconnect(); c = open(url)
         }
         try {
-            if (c.responseCode != 200) throw RuntimeException("Download failed (${c.responseCode})")
+            if (c.responseCode != 200) throw RuntimeException(tr("Download failed ({0})", c.responseCode))
             val total = c.contentLengthLong.takeIf { it > 0 } ?: u.size
             c.inputStream.use { input ->
                 part.outputStream().use { out ->
@@ -85,10 +86,10 @@ object Updater {
         } finally {
             c.disconnect()
         }
-        if (u.size > 0 && part.length() != u.size) { part.delete(); throw RuntimeException("The download was incomplete, please try again") }
+        if (u.size > 0 && part.length() != u.size) { part.delete(); throw RuntimeException(tr("The download was incomplete, please try again")) }
         @Suppress("DEPRECATION")
         val info = context.packageManager.getPackageArchiveInfo(part.absolutePath, 0)
-        if (info?.packageName != context.packageName) { part.delete(); throw RuntimeException("The downloaded file is not a NightFrame APK") }
+        if (info?.packageName != context.packageName) { part.delete(); throw RuntimeException(tr("The downloaded file is not a NightFrame APK")) }
         val apk = File(dir, "NightFrame-${u.version}.apk")
         part.renameTo(apk)
         apk

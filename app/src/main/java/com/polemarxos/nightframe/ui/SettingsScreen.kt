@@ -1,5 +1,6 @@
 package com.polemarxos.nightframe.ui
 
+import com.polemarxos.nightframe.i18n.tr
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -46,10 +47,10 @@ fun SettingsScreen(vm: AppViewModel) {
     var v by remember { mutableIntStateOf(0) }
     fun set(block: () -> Unit) { block(); v++; if (!vm.previewOnly) Alerts.schedule(ctx) }
     val askLocation = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
-        if (r.values.any { it }) vm.refreshLocation() else vm.say("Location access was not allowed")
+        if (r.values.any { it }) vm.refreshLocation() else vm.say(tr("Location access was not allowed"))
     }
     val askNotify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-        if (!ok) vm.say("Notifications are off for NightFrame: alerts won't show")
+        if (!ok) vm.say(tr("Notifications are off for NightFrame: alerts won't show"))
     }
     fun needNotify() {
         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
@@ -60,46 +61,53 @@ fun SettingsScreen(vm: AppViewModel) {
     @Suppress("UNUSED_EXPRESSION") v
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Section("Location") {
+        Section(tr("Location")) {
             vm.place?.let { pl ->
-                Text(pl.name.ifEmpty { "Chosen spot" }, style = MaterialTheme.typography.titleMedium)
+                Text(pl.name.ifEmpty { tr("Chosen spot") }, style = MaterialTheme.typography.titleMedium)
                 Hint(Locator.coords(pl) + if (pl.elevation > 0) " · ${pl.elevation.toInt()} m" else "")
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class) androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = {
                     if (Locator.hasPermission(ctx)) vm.refreshLocation()
                     else askLocation.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
-                }, enabled = !vm.locating) { Icon(Icons.Filled.MyLocation, null, Modifier.size(18.dp)); Spacer(Modifier.size(6.dp)); Text(if (vm.locating) "Locating…" else "My location") }
-                OutlinedButton(onClick = { map = true }) { Icon(Icons.Filled.Map, null, Modifier.size(18.dp)); Spacer(Modifier.size(6.dp)); Text("On the map") }
+                }, enabled = !vm.locating) { Icon(Icons.Filled.MyLocation, null, Modifier.size(18.dp)); Spacer(Modifier.size(6.dp)); Text(if (vm.locating) tr("Locating…") else tr("My location")) }
+                OutlinedButton(onClick = { map = true }) { Icon(Icons.Filled.Map, null, Modifier.size(18.dp)); Spacer(Modifier.size(6.dp)); Text(tr("On the map")) }
             }
-            SwitchRow("Follow my location", "Update the place each time the app opens", p.autoLocation) { on ->
+            SwitchRow(tr("Follow my location"), tr("Update the place each time the app opens"), p.autoLocation) { on ->
                 set { p.autoLocation = on }
                 if (on && Locator.hasPermission(ctx)) vm.refreshLocation(silent = true)
             }
         }
-        Section("Alerts") {
-            SwitchRow("Good night for photos", "In the afternoon, when tonight scores ${p.goodScore}+ with the cloud forecast", p.notifyGoodNight) { set { p.notifyGoodNight = it }; if (it) needNotify() }
+        Section(tr("Alerts")) {
+            SwitchRow(tr("Good night for photos"), tr("In the afternoon, when tonight scores {0}+ with the cloud forecast", p.goodScore), p.notifyGoodNight) { set { p.notifyGoodNight = it }; if (it) needNotify() }
             if (p.notifyGoodNight) {
-                Text("Score that counts as good: ${p.goodScore}", style = MaterialTheme.typography.bodyMedium)
+                Text(tr("Score that counts as good: {0}", p.goodScore), style = MaterialTheme.typography.bodyMedium)
                 Slider(p.goodScore.toFloat(), { x -> p.goodScore = (x / 5).toInt() * 5; v++ }, valueRange = 40f..95f, onValueChangeFinished = { set {} })
             }
-            SwitchRow("Full moon rise", "Before the full moon rises", p.notifyFullMoon) { set { p.notifyFullMoon = it }; if (it) needNotify() }
-            SwitchRow("Eclipses", "The day before and an hour before an eclipse you can see", p.notifyEclipse) { set { p.notifyEclipse = it }; if (it) needNotify() }
-            SwitchRow("Meteor showers", "On the evening of a shower's peak", p.notifyMeteors) { set { p.notifyMeteors = it }; if (it) needNotify() }
-            SwitchRow("Golden hour", "Before every evening golden hour", p.notifyGolden) { set { p.notifyGolden = it }; if (it) needNotify() }
-            Text("Remind me before", style = MaterialTheme.typography.bodyMedium)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(15, 30, 60).forEach { m -> FilterChip(p.leadMinutes == m, { set { p.leadMinutes = m } }, label = { Text("$m min") }) }
+            SwitchRow(tr("Full moon rise"), tr("Before the full moon rises"), p.notifyFullMoon) { set { p.notifyFullMoon = it }; if (it) needNotify() }
+            SwitchRow(tr("Eclipses"), tr("The day before and an hour before an eclipse you can see"), p.notifyEclipse) { set { p.notifyEclipse = it }; if (it) needNotify() }
+            SwitchRow(tr("Meteor showers"), tr("On the evening of a shower's peak"), p.notifyMeteors) { set { p.notifyMeteors = it }; if (it) needNotify() }
+            SwitchRow(tr("Golden hour"), tr("Before every evening golden hour"), p.notifyGolden) { set { p.notifyGolden = it }; if (it) needNotify() }
+            Text(tr("Remind me before"), style = MaterialTheme.typography.bodyMedium)
+            @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class) androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(15, 30, 60).forEach { m -> FilterChip(p.leadMinutes == m, { set { p.leadMinutes = m } }, label = { Text(tr("{0} min", m)) }) }
             }
         }
-        Section("Home screen widgets") {
-            Hint("Long-press your home screen → Widgets → NightFrame. There are two: the Moon phase, and a sky widget with the next full moon, eclipse and tonight's Milky Way.")
+        Section(tr("Home screen widgets")) {
+            Hint(tr("Long-press your home screen → Widgets → NightFrame. Choose the Moon phase, Tonight's sky or Eclipses & events, and resize them to the size you like."))
         }
-        Section("About") {
-            LabelRow("Version", Updater.currentVersion)
-            SwitchRow("Check for updates", "When the app opens", p.checkUpdates) { set { p.checkUpdates = it } }
-            TextButton(onClick = { vm.checkForUpdate(manual = true) }) { Text("Check now") }
-            Hint("Sky calculations: Astronomy Engine by Don Cross (MIT licence), accurate to about a minute. Cloud forecast: Open-Meteo.com. Map: © OpenStreetMap contributors. Stars, constellations and Milky Way outline: d3-celestial © 2015 Olaf Frohn (BSD licence).")
+        Section(tr("Language")) {
+            @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class) androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("auto" to tr("Phone's language"), "en" to "English", "el" to "Ελληνικά").forEach { (code, name) ->
+                    FilterChip(p.language == code, { if (p.language != code) { p.language = code; v++; vm.changeLanguage(code) } }, label = { Text(name) })
+                }
+            }
+        }
+        Section(tr("About")) {
+            LabelRow(tr("Version"), Updater.currentVersion)
+            SwitchRow(tr("Check for updates"), tr("When the app opens"), p.checkUpdates) { set { p.checkUpdates = it } }
+            TextButton(onClick = { vm.checkForUpdate(manual = true) }) { Text(tr("Check now")) }
+            Hint(tr("Sky calculations: Astronomy Engine by Don Cross (MIT licence), accurate to about a minute. Cloud forecast: Open-Meteo.com. Map: © OpenStreetMap contributors. Stars, constellations and Milky Way outline: d3-celestial © 2015 Olaf Frohn (BSD licence)."))
         }
     }
 }

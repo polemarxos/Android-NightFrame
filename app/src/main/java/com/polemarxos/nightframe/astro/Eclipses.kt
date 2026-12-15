@@ -1,12 +1,16 @@
 package com.polemarxos.nightframe.astro
 
+import com.polemarxos.nightframe.i18n.tr
 import io.github.cosinekitty.astronomy.EclipseKind
 import io.github.cosinekitty.astronomy.globalSolarEclipsesAfter
 import io.github.cosinekitty.astronomy.lunarEclipsesAfter
 import io.github.cosinekitty.astronomy.searchLocalSolarEclipse
 import kotlin.math.roundToInt
 
-enum class Visibility(val label: String) { Full("Visible"), Partly("Partly visible"), None("Not visible from here") }
+enum class Visibility(private val en: String) {
+    Full("Visible from here"), Partly("Partly visible"), None("Not visible from here");
+    val label: String get() = tr(en)
+}
 
 /** A lunar or solar eclipse and how it looks from the chosen place. */
 data class Eclipse(
@@ -35,26 +39,26 @@ data class Eclipse(
 ) {
     val title: String get() = when {
         solar -> when (kind) {
-            EclipseKind.Total -> "Total solar eclipse"
-            EclipseKind.Annular -> "Annular solar eclipse"
-            else -> "Partial solar eclipse"
+            EclipseKind.Total -> tr("Total solar eclipse")
+            EclipseKind.Annular -> tr("Annular solar eclipse")
+            else -> tr("Partial solar eclipse")
         }
         else -> when (kind) {
-            EclipseKind.Total -> "Total lunar eclipse · Blood moon"
-            EclipseKind.Partial -> "Partial lunar eclipse"
-            else -> "Penumbral lunar eclipse"
+            EclipseKind.Total -> tr("Total lunar eclipse · Blood moon")
+            EclipseKind.Partial -> tr("Partial lunar eclipse")
+            else -> tr("Penumbral lunar eclipse")
         }
     }
 
     /** "Partial here: 64% of the Sun covered" */
     val localSummary: String get() = when {
-        visibility == Visibility.None -> "Not visible from here"
+        visibility == Visibility.None -> tr("Not visible from here")
         solar -> {
             val pct = (localObscuration * 100).roundToInt()
             when (localKind) {
-                EclipseKind.Total -> "Total here"
-                EclipseKind.Annular -> "Ring of fire here ($pct% covered)"
-                else -> "Partial here: $pct% of the Sun covered"
+                EclipseKind.Total -> tr("Total here")
+                EclipseKind.Annular -> tr("Ring of fire here ({0}% covered)", pct)
+                else -> tr("Partial here: {0}% of the Sun covered", pct)
             }
         }
         else -> visibility.label
