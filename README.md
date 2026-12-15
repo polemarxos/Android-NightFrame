@@ -1,0 +1,67 @@
+# NightFrame
+
+A night sky planner for photographers, for Android 10 and newer. Find the Milky Way core, follow the Moon, catch golden and blue hour, and never miss an eclipse, a blood moon or a meteor shower.
+
+All sky calculations run on the phone (Astronomy Engine), for your exact location. Only the cloud forecast (Open-Meteo, no account) and the map tiles (OpenStreetMap) use the internet.
+
+<p>
+<img src="store/screenshots/1.png" width="240"> <img src="store/screenshots/2.png" width="240"> <img src="store/screenshots/3.png" width="240">
+</p>
+
+## Features
+
+**Tonight**
+- Night sky score (0–100) from darkness, moonlight and the hourly cloud forecast, with an hour-by-hour chart and the next 7 nights
+- Sunrise and sunset with their directions, golden hour, blue hour, civil / nautical / astronomical twilight, day length
+- Moon phase, moonrise and moonset, the Milky Way window, visible planets and what's coming up
+- Any date: step through days or pick one from the calendar
+
+**Moon**
+- Phase, % lit, moon age, distance, position
+- Month calendar with the Moon drawn for every night
+- Next phases and the next 12 full moons with their names (Wolf Moon, Harvest Moon…), **supermoons**, **micromoons** and **blue moons**
+- Upcoming lunar eclipses (blood moons)
+
+**Milky Way**
+- When the galactic core is up in a dark sky, the moon-free part, the best moment, its height and direction
+- Chart of the core and Moon heights through the night over the darkness of the sky
+- The season: a year of nights checked, month by month, and the best nights (tap one to plan it)
+
+**Events**
+- Solar and lunar eclipses for the next 10 years: total, annular, partial, penumbral, blood moons; local start / maximum / end times, how much of the Sun is covered, and whether you can see it; the centre of the eclipse path on the map
+- Meteor showers (Quadrantids, Lyrids, Eta Aquariids, Perseids, Orionids, Leonids, Geminids…) with the peak time, the meteors per hour you can expect, the Moon and the best hour
+- Planets tonight (rise, set, best time, direction, brightness, constellation) and close pairings of the Moon and planets for the next 4 months
+
+**Planner**
+- Map (OpenStreetMap): drop a pin at your shooting spot and see the lines to sunrise, sunset, moonrise, moonset and the Milky Way core
+- Time slider showing where the Sun, Moon and core are at any moment
+- **AR sky view**: hold up the phone and see the paths of the Sun, the Moon and the core, and the Milky Way band, over the camera picture
+
+**Widgets and alerts**
+- Two home screen widgets: Moon phase, and Night sky (next full moon, next visible eclipse, tonight's Milky Way, tonight's score)
+- Alerts: a good night for photos (with the cloud forecast), full moon rise, eclipses (the day before and an hour before), meteor shower peaks, golden hour (optional)
+
+**Other**
+- Location from the phone (no Google services needed) or picked on the map
+- Updates itself from GitHub Releases
+
+## Accuracy
+
+Positions and times come from [Astronomy Engine](https://github.com/cosinekitty/astronomy) (MIT licence, by Don Cross), accurate to about a minute for rise/set and eclipse times. Golden hour is the Sun between −4° and +6°, blue hour between −6° and −4°. A supermoon here is a full moon closer than 363,000 km.
+
+## Build
+
+```
+./gradlew testDebugUnitTest assembleRelease
+```
+
+Store screenshots and the layout check (Robolectric): `./gradlew testDebugUnitTest -Pscreenshots --tests '*Screens*'`.
+Icons: `python3 tools/make_icon.py`. Publishing to the Agora store: `python3 tools/publish_agora.py --store <BoardGames-Android> --apk NightFrame.apk`.
+
+Every push to `main` builds and tests; a new version in `app/build.gradle.kts` is released automatically with the APK and screenshots.
+
+## Credits
+
+- Sky calculations: Astronomy Engine © Don Cross, MIT licence (`app/src/main/java/io/github/cosinekitty/astronomy/`)
+- Cloud forecast: [Open-Meteo](https://open-meteo.com)
+- Map: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, via osmdroid

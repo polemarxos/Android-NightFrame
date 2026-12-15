@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">NightFrame</string>
+    <string name="widget_moon">Moon phase</string>
+    <string name="widget_moon_desc">Tonight\'s Moon and the next full moon</string>
+    <string name="widget_sky">Night sky</string>
+    <string name="widget_sky_desc">Next full moon, eclipse and tonight\'s Milky Way</string>
+</resources>
