@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+env:
+  # Robolectric's Android jars from Google's Maven Central mirror (Maven Central rate-limits CI)
+  ROBOLECTRIC_REPO: https://maven-central.storage-download.googleapis.com/maven2
+
 jobs:
   render:
     runs-on: ubuntu-latest
