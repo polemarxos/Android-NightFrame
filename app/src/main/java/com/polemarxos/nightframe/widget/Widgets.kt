@@ -40,7 +40,15 @@ import kotlin.math.cos
 import kotlin.math.sqrt
 
 /** One upcoming event for the widgets: title, a detail line, its date and how far off it is. */
-data class WEvent(val title: String, val detail: String, val date: String, val countdown: String, val color: Int)
+data class WEvent(
+    val title: String, val detail: String, val date: String, val countdown: String, val color: Int,
+    /** The picture and how much is covered (eclipses). */
+    val art: com.polemarxos.nightframe.art.ArtKind, val cover: Double = 0.6,
+    /** Short text for the compact rows: how it looks from here. */
+    val short: String = detail,
+    /** Extra line, e.g. the next eclipse that can be seen here. */
+    val extra: String = "",
+)
 
 /** Everything the widgets show, worked out once per update. */
 data class WidgetData(
@@ -63,6 +71,8 @@ data class WidgetData(
     val lunar: WEvent?,
     val shower: WEvent?,
     val full: WEvent?,
+    /** The next solar eclipse that can be seen from here (may be the same as [solar]). */
+    val solarHere: WEvent?,
 )
 
 object Widgets {
@@ -101,7 +111,23 @@ object Widgets {
         val score = clouds?.let { Scoring.night(today, zone, place, it) }?.takeIf { it.withClouds }
         val dark = Scoring.night(today, zone, place, null)
         val ecl = Eclipses.all(now - 6 * 3_600_000L, 12, place).filter { (it.partialEnd ?: it.penumbralEnd ?: it.peak) > now }
-        fun eclEvent(e: Eclipse) = WEvent(e.title, e.localSummary, dy(e.peak), inDays(e.peak), if (e.solar) GOLD else if (e.bloodMoon) RED else MOON)
+        fun eclEvent(e: Eclipse): WEvent {
+            val here = e.visibility != com.polemarxos.nightframe.astro.Visibility.None
+            // Short words for the small widgets
+            val short = when {
+                !here -> tr("Not visible here")
+                e.solar -> when (e.localKind) {
+                    io.github.cosinekitty.astronomy.EclipseKind.Total -> tr("Total here")
+                    io.github.cosinekitty.astronomy.EclipseKind.Annular -> tr("Ring of fire here")
+                    else -> tr("Partial here · {0}%", Math.round(e.localObscuration * 100))
+                }
+                e.visibility == com.polemarxos.nightframe.astro.Visibility.Full -> tr("Visible here")
+                else -> tr("Partly visible here")
+            }
+            return WEvent(e.title, e.localSummary, dy(e.peak), inDays(e.peak), if (e.solar) GOLD else if (e.bloodMoon) RED else MOON,
+                com.polemarxos.nightframe.art.Art.kindOf(e), com.polemarxos.nightframe.art.Art.coverOf(e), short,
+                if (here) tr("max {0}", t(e.localPeak)) else "")
+        }
         val shower = SkyEvents.showerPeaks(now - 12 * 3_600_000L, 365, place).firstOrNull()
 
         return WidgetData(
@@ -124,8 +150,11 @@ object Widgets {
             },
             ecl.firstOrNull { it.solar }?.let(::eclEvent),
             ecl.firstOrNull { !it.solar }?.let(::eclEvent),
-            shower?.let { WEvent(it.shower.name, tr("about {0} per hour", it.expected) + " · " + it.rating, d(it.peak), inDays(it.peak), TEAL) },
-            full?.let { WEvent(it.title, tr("{0}% lit now", m.percent), d(it.ms), inDays(it.ms), MOON) },
+            shower?.let { WEvent(it.shower.name, tr("about {0} per hour", it.expected) + " · " + it.rating, d(it.peak), inDays(it.peak), TEAL,
+                com.polemarxos.nightframe.art.ArtKind.Meteors, short = "${it.shower.name} · ~${it.expected}/${tr("h")}") },
+            full?.let { WEvent(it.title, tr("{0}% lit now", m.percent), d(it.ms), inDays(it.ms), MOON, com.polemarxos.nightframe.art.ArtKind.FullMoon,
+                short = if (it.supermoon) tr("Supermoon") else tr(it.name ?: "Full moon"), extra = tr("Rises {0}", t(MoonCalc.events(place, it.ms - 20 * 3_600_000L, it.ms + 20 * 3_600_000L).firstOrNull { e -> e.rise }?.ms))) },
+            ecl.firstOrNull { it.solar && it.visibility != com.polemarxos.nightframe.astro.Visibility.None }?.let(::eclEvent),
         )
     }
 
@@ -251,53 +280,107 @@ object Widgets {
     }
 
     // ---------------- Eclipses & events ----------------
+    private fun art(e: WEvent, px: Int) = com.polemarxos.nightframe.art.Art.bitmap(px) { c, sz -> com.polemarxos.nightframe.art.Art.draw(c, sz, e.art, e.cover) }
+
+    /** The next solar eclipse, big picture. */
     fun eventsSmall(ctx: Context, d: WidgetData?) = RemoteViews(ctx.packageName, R.layout.widget_events_small).apply {
         setTextViewText(R.id.e_title, tr("NEXT SOLAR ECLIPSE"))
         val e = d?.solar
         when {
-            d == null -> noData(R.id.e_t1)
-            e == null -> setTextViewText(R.id.e_t1, tr("None in the next 12 years"))
+            d == null -> noData(R.id.e_s1)
+            e == null -> setTextViewText(R.id.e_s1, tr("None in the next 12 years"))
             else -> {
-                setTextViewText(R.id.e_t1, e.title); setTextViewText(R.id.e_s1, e.detail)
-                setTextViewText(R.id.e_d1, e.date); setTextViewText(R.id.e_i1, e.countdown)
+                setImageViewBitmap(R.id.e_img1, art(e, 240))
+                setTextViewText(R.id.e_d1, e.date); setTextViewText(R.id.e_i1, e.countdown); setTextViewText(R.id.e_s1, e.short)
             }
         }
         setOnClickPendingIntent(R.id.w_root, open(ctx, "Events", 33))
     }
 
-    /** Solar eclipse, lunar eclipse, full moon and meteor shower; [rows] of them fit. */
+    private fun eventList(d: WidgetData) = listOfNotNull(d.solar, d.lunar, d.full, d.shower)
+
+    /** Pictures instead of names: how each event will look, with what it means here and the date. */
     fun events(ctx: Context, d: WidgetData?, rows: Int) = RemoteViews(ctx.packageName, R.layout.widget_events).apply {
         setTextViewText(R.id.e_title, tr("ECLIPSES & EVENTS"))
         val ids = listOf(
-            intArrayOf(R.id.e_r1, R.id.e_dot1, R.id.e_t1, R.id.e_s1, R.id.e_d1, R.id.e_i1),
-            intArrayOf(R.id.e_r2, R.id.e_dot2, R.id.e_t2, R.id.e_s2, R.id.e_d2, R.id.e_i2),
-            intArrayOf(R.id.e_r3, R.id.e_dot3, R.id.e_t3, R.id.e_s3, R.id.e_d3, R.id.e_i3),
-            intArrayOf(R.id.e_r4, R.id.e_dot4, R.id.e_t4, R.id.e_s4, R.id.e_d4, R.id.e_i4),
+            intArrayOf(R.id.e_r1, R.id.e_img1, R.id.e_t1, R.id.e_d1, R.id.e_i1),
+            intArrayOf(R.id.e_r2, R.id.e_img2, R.id.e_t2, R.id.e_d2, R.id.e_i2),
+            intArrayOf(R.id.e_r3, R.id.e_img3, R.id.e_t3, R.id.e_d3, R.id.e_i3),
+            intArrayOf(R.id.e_r4, R.id.e_img4, R.id.e_t4, R.id.e_d4, R.id.e_i4),
         )
         if (d == null) {
             noData(R.id.e_t1)
             for (i in 1 until 4) setViewVisibility(ids[i][0], View.GONE)
         } else {
-            val list = listOfNotNull(d.solar, d.lunar, d.full, d.shower)
+            val list = eventList(d)
             ids.forEachIndexed { i, id ->
                 val e = list.getOrNull(i)
                 if (e == null || i >= rows) { setViewVisibility(id[0], View.GONE); return@forEachIndexed }
                 setViewVisibility(id[0], View.VISIBLE)
-                setInt(id[1], "setColorFilter", e.color)
-                setTextViewText(id[2], e.title); setTextViewText(id[3], e.detail)
-                setTextViewText(id[4], e.date); setTextViewText(id[5], e.countdown)
+                setImageViewBitmap(id[1], art(e, 144))
+                setTextViewText(id[2], listOf(e.short, if (e.art == com.polemarxos.nightframe.art.ArtKind.FullMoon) "" else e.extra).filter { it.isNotEmpty() }.joinToString(" · "))
+                setTextColor(id[2], e.color)
+                setTextViewText(id[3], e.date); setTextViewText(id[4], e.countdown)
             }
         }
         setOnClickPendingIntent(R.id.w_root, open(ctx, "Events", 33))
     }
 
-    enum class Kind { Moon, Tonight, Events }
+    /** The smallest wide size: four pictures side by side with their dates. */
+    fun eventsStrip(ctx: Context, d: WidgetData?) = RemoteViews(ctx.packageName, R.layout.widget_events_strip).apply {
+        val ids = listOf(
+            intArrayOf(R.id.s_r1, R.id.s_img1, R.id.s_d1, R.id.s_i1), intArrayOf(R.id.s_r2, R.id.s_img2, R.id.s_d2, R.id.s_i2),
+            intArrayOf(R.id.s_r3, R.id.s_img3, R.id.s_d3, R.id.s_i3), intArrayOf(R.id.s_r4, R.id.s_img4, R.id.s_d4, R.id.s_i4),
+        )
+        val list = d?.let(::eventList).orEmpty()
+        ids.forEachIndexed { i, id ->
+            val e = list.getOrNull(i)
+            if (e == null) { if (i == 0 && d == null) noData(id[2]) else setViewVisibility(id[0], View.GONE); return@forEachIndexed }
+            setImageViewBitmap(id[1], art(e, 144))
+            setTextViewText(id[2], e.date); setTextViewText(id[3], e.countdown)
+        }
+        setOnClickPendingIntent(R.id.w_root, open(ctx, "Events", 33))
+    }
+
+    // ---------------- Full moon & eclipse ----------------
+    private fun RemoteViews.block(prefix: String, label: String, e: WEvent?, empty: String, ctx: Context) {
+        val ids = if (prefix == "n1") mapOf("label" to R.id.n1_label, "img" to R.id.n1_img, "date" to R.id.n1_date, "in" to R.id.n1_in, "short" to R.id.n1_short, "extra" to R.id.n1_extra)
+        else mapOf("label" to R.id.n2_label, "img" to R.id.n2_img, "date" to R.id.n2_date, "in" to R.id.n2_in, "short" to R.id.n2_short, "extra" to R.id.n2_extra)
+        val id = { n: String -> ids.getValue(n) }
+        setTextViewText(id("label"), label)
+        if (e == null) { setTextViewText(id("date"), "—"); setTextViewText(id("short"), empty); return }
+        setImageViewBitmap(id("img"), art(e, 192))
+        setTextViewText(id("date"), e.date)
+        setTextViewText(id("in"), e.countdown)
+        // One line each, shrinking to fit: words are never split
+        setTextViewText(id("short"), e.short)
+        setTextViewText(id("extra"), e.extra)
+        setViewVisibility(id("extra"), if (e.extra.isEmpty()) View.GONE else View.VISIBLE)
+    }
+
+    /** The next full moon and the next solar eclipse, with whether it can be seen from here. */
+    fun next(ctx: Context, d: WidgetData?, wide: Boolean) = RemoteViews(ctx.packageName, if (wide) R.layout.widget_next_wide else R.layout.widget_next).apply {
+        if (d == null) { noData(R.id.n1_short); setOnClickPendingIntent(R.id.w_root, open(ctx, "Events", 34)); return@apply }
+        block("n1", tr("FULL MOON"), d.full, "", ctx)
+        val solar = d.solar?.let { s ->
+            // Not visible here: also say when one can be seen from here
+            if (d.solarHere != null && d.solarHere.date != s.date) s.copy(extra = tr("Next here: {0}", d.solarHere.date))
+            else if (d.solarHere == null && s.extra.isEmpty()) s.copy(extra = tr("None visible here in 12 years")) else s
+        }
+        block("n2", tr("SOLAR ECLIPSE"), solar, tr("None in the next 12 years"), ctx)
+        // The square size has no room for the labels: the pictures say what each one is
+        if (!wide) { setViewVisibility(R.id.n1_label, View.GONE); setViewVisibility(R.id.n2_label, View.GONE) }
+        setOnClickPendingIntent(R.id.w_root, open(ctx, "Events", 34))
+    }
+
+    enum class Kind { Moon, Tonight, Events, Next }
 
     /** The layout for a size in dp. */
     fun pick(ctx: Context, kind: Kind, d: WidgetData?, w: Float, h: Float): RemoteViews = when (kind) {
         Kind.Moon -> when { w < 100 || h < 100 -> moonSmall(ctx, d); w >= 200 && h < 170 -> moonWide(ctx, d); else -> moonSquare(ctx, d) }
         Kind.Tonight -> if (w < 200) tonightSmall(ctx, d) else tonight(ctx, d, when { h >= 230 -> 7; h >= 170 -> 5; else -> 4 })
-        Kind.Events -> if (w < 200) eventsSmall(ctx, d) else events(ctx, d, when { h >= 230 -> 4; h >= 160 -> 3; else -> 2 })
+        Kind.Events -> when { w < 200 -> eventsSmall(ctx, d); h < 120 -> eventsStrip(ctx, d); else -> events(ctx, d, when { h >= 230 -> 4; h >= 170 -> 3; else -> 2 }) }
+        Kind.Next -> next(ctx, d, wide = w >= 250 && h < 150)
     }
 
     /** Every size the launcher may show (Android 12+), else the current one. */
@@ -306,7 +389,8 @@ object Widgets {
             val sizes = when (kind) {
                 Kind.Moon -> listOf(SizeF(50f, 50f), SizeF(100f, 100f), SizeF(200f, 80f), SizeF(200f, 170f))
                 Kind.Tonight -> listOf(SizeF(100f, 100f), SizeF(200f, 100f), SizeF(200f, 170f), SizeF(200f, 230f))
-                Kind.Events -> listOf(SizeF(100f, 100f), SizeF(200f, 100f), SizeF(200f, 160f), SizeF(200f, 230f))
+                Kind.Events -> listOf(SizeF(100f, 100f), SizeF(200f, 60f), SizeF(200f, 120f), SizeF(200f, 170f), SizeF(200f, 230f))
+                Kind.Next -> listOf(SizeF(100f, 100f), SizeF(250f, 60f), SizeF(250f, 150f))
             }
             return RemoteViews(sizes.associateWith { pick(ctx, kind, d, it.width, it.height) })
         }
@@ -315,7 +399,7 @@ object Widgets {
         return pick(ctx, kind, d, w, h)
     }
 
-    private val providers = mapOf(Kind.Moon to MoonWidget::class.java, Kind.Tonight to SkyWidget::class.java, Kind.Events to EventsWidget::class.java)
+    private val providers = mapOf(Kind.Moon to MoonWidget::class.java, Kind.Tonight to SkyWidget::class.java, Kind.Events to EventsWidget::class.java, Kind.Next to NextWidget::class.java)
 
     /** Recomputes and redraws every NightFrame widget (call from a background thread). */
     fun updateAll(ctx: Context) {
@@ -344,3 +428,4 @@ abstract class BaseWidget : AppWidgetProvider() {
 class MoonWidget : BaseWidget()
 class SkyWidget : BaseWidget()
 class EventsWidget : BaseWidget()
+class NextWidget : BaseWidget()

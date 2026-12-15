@@ -5,4 +5,6 @@
     <string name="widget_sky_desc">Βαθμός νύχτας, δύση, χρυσή ώρα, Γαλαξίας και Σελήνη. Μεγαλώστε το για τις επόμενες εκλείψεις.</string>
     <string name="widget_events">Εκλείψεις &amp; γεγονότα</string>
     <string name="widget_events_desc">Επόμενη έκλειψη Ηλίου και Σελήνης, πανσέληνος και βροχή διαττόντων, με ημερομηνίες και αντίστροφη μέτρηση.</string>
+    <string name="widget_next">Πανσέληνος &amp; έκλειψη</string>
+    <string name="widget_next_desc">Η επόμενη πανσέληνος και η επόμενη έκλειψη Ηλίου, και αν θα φαίνεται από το σημείο σας.</string>
 </resources>

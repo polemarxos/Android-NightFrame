@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Greek texts of NightFrame: edit T, then run  python3 tools/greek.py  to write i18n/Greek.kt and list missing texts."""
 T = {
-"Settings":"Ρυθμίσεις","Moon":"Σελήνη","Milky Way":"Γαλαξίας","Sky events":"Ουράνια γεγονότα","Planner":"Σχεδιασμός","Back":"Πίσω",
+"Settings":"Ρυθμίσεις","Moon":"Σελήνη","Milky Way":"Γαλαξίας","Sky events":"Ουράνια γεγονότα","Planner":"Σχεδιασμός","Plan":"Σχέδιο","Back":"Πίσω",
 "Tonight":"Απόψε","Events":"Γεγονότα","Previous day":"Προηγούμενη μέρα","Tonight · {0}":"Απόψε · {0}","Today":"Σήμερα","Next day":"Επόμενη μέρα",
 "OK":"OK","Cancel":"Άκυρο",
 "Without location access you can pick your spot on the map.":"Χωρίς πρόσβαση στην τοποθεσία, μπορείτε να διαλέξετε το σημείο σας στον χάρτη.",
@@ -126,9 +126,9 @@ T = {
 "Moon and darkness only":"Μόνο Σελήνη και σκοτάδι","Milky Way {0}–{1}":"Γαλαξίας {0}–{1}","Milky Way not visible tonight":"Ο Γαλαξίας δεν φαίνεται απόψε",
 "{0}% lit now":"{0}% φωτισμένη τώρα","Open NightFrame to set your location":"Ανοίξτε το NightFrame για να ορίσετε τοποθεσία",
 "TONIGHT":"ΑΠΟΨΕ","TONIGHT'S SKY":"Ο ΟΥΡΑΝΟΣ ΑΠΟΨΕ","Solar eclipse":"Έκλειψη Ηλίου","Lunar eclipse":"Έκλειψη Σελήνης","NEXT SOLAR ECLIPSE":"ΕΠΟΜΕΝΗ ΕΚΛΕΙΨΗ ΗΛΙΟΥ",
-"None in the next 12 years":"Καμία τα επόμενα 12 χρόνια","ECLIPSES & EVENTS":"ΕΚΛΕΙΨΕΙΣ & ΓΕΓΟΝΟΤΑ",
+"None in the next 12 years":"Καμία τα επόμενα 12 χρόνια","ECLIPSES & EVENTS":"ΕΚΛΕΙΨΕΙΣ & ΓΕΓΟΝΟΤΑ","max {0}":"μέγιστο {0}","h":"ώ","Rises {0}":"Ανατέλλει {0}","FULL MOON":"ΠΑΝΣΕΛΗΝΟΣ","SOLAR ECLIPSE":"ΕΚΛΕΙΨΗ ΗΛΙΟΥ","None visible here in 12 years":"Καμία ορατή εδώ για 12 χρόνια","Next here: {0}":"Επόμενη εδώ: {0}","Not visible here":"Δεν φαίνεται εδώ","Ring of fire here":"Δακτύλιος φωτιάς εδώ","Partial here · {0}%":"Μερική εδώ · {0}%","Visible here":"Ορατή εδώ","Partly visible here":"Εν μέρει ορατή εδώ",
 # ---- texts used through variables
-"Partly visible":"Ορατή εν μέρει","Visible from here":"Ορατή από εδώ","New moon":"Νέα Σελήνη","First quarter":"Πρώτο τέταρτο","Last quarter":"Τελευταίο τέταρτο",
+"Partly visible":"Ορατή εν μέρει","Visible from here":"Ορατή από εδώ","Picture: how it looks where it is best seen":"Εικόνα: πώς φαίνεται εκεί όπου φαίνεται καλύτερα","New moon":"Νέα Σελήνη","First quarter":"Πρώτο τέταρτο","Last quarter":"Τελευταίο τέταρτο",
 "Waxing crescent":"Αύξων μηνίσκος","Waxing gibbous":"Αύξουσα αμφίκυρτη","Waning gibbous":"Φθίνουσα αμφίκυρτη","Waning crescent":"Φθίνων μηνίσκος",
 "Wolf Moon":"Φεγγάρι του Λύκου","Snow Moon":"Φεγγάρι του Χιονιού","Worm Moon":"Φεγγάρι του Σκουληκιού","Pink Moon":"Ροζ Φεγγάρι",
 "Flower Moon":"Φεγγάρι των Λουλουδιών","Strawberry Moon":"Φεγγάρι της Φράουλας","Buck Moon":"Φεγγάρι του Ελαφιού","Sturgeon Moon":"Φεγγάρι του Οξύρρυγχου",

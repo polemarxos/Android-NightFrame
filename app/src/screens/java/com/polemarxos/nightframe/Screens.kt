@@ -128,7 +128,8 @@ class Screens {
             val W = com.polemarxos.nightframe.widget.Widgets
             val tag = if (greek) "el" else "en"
             for ((k, w, h) in listOf(Triple(K.Moon, 60, 60), Triple(K.Moon, 150, 150), Triple(K.Moon, 300, 120), Triple(K.Tonight, 150, 150),
-                    Triple(K.Tonight, 330, 160), Triple(K.Tonight, 330, 250), Triple(K.Events, 150, 150), Triple(K.Events, 330, 160), Triple(K.Events, 330, 250))) {
+                    Triple(K.Tonight, 330, 160), Triple(K.Tonight, 330, 250), Triple(K.Events, 150, 150), Triple(K.Events, 330, 90), Triple(K.Events, 330, 160), Triple(K.Events, 330, 250),
+                    Triple(K.Next, 170, 170), Triple(K.Next, 330, 110))) {
                 render(ctx, W.pick(ctx, k, d, w.toFloat(), h.toFloat()), w, h, "build/layout/widget_${k.name.lowercase()}_${w}x${h}_$tag.png")
             }
             // Picker previews
@@ -136,6 +137,7 @@ class Screens {
             render(ctx, W.pick(ctx, K.Moon, d, 170f, 170f), 170, 170, "$dir/widget_preview_moon.png", 0)
             render(ctx, W.pick(ctx, K.Tonight, d, 330f, 175f), 330, 175, "$dir/widget_preview_tonight.png", 0)
             render(ctx, W.pick(ctx, K.Events, d, 330f, 175f), 330, 175, "$dir/widget_preview_events.png", 0)
+            render(ctx, W.pick(ctx, K.Next, d, 170f, 170f), 170, 170, "$dir/widget_preview_next.png", 0)
         }
         com.polemarxos.nightframe.i18n.Lang.greek = false
     }
@@ -165,6 +167,20 @@ class Screens {
     @Test fun g4_finder_el() = shoot("build/layout/finder_el.png", 1.3f) { com.polemarxos.nightframe.i18n.Lang.greek = true; it.previewPose = 90.0 to 30.0; it.arTarget = com.polemarxos.nightframe.ui.FindTarget.Band; it.showAr = true }
     @Config(qualifiers = "w360dp-h2600dp-night-xhdpi")
     @Test fun g5_settings_el() = shoot("build/layout/settings_el.png") { com.polemarxos.nightframe.i18n.Lang.greek = true; it.showSettings = true }
+
+    private fun el(vm: AppViewModel, t: Tab) { com.polemarxos.nightframe.i18n.Lang.greek = true; vm.computeNow(); vm.tab = t }
+    @Config(qualifiers = "w320dp-h2600dp-night-xhdpi")
+    @Test fun h1_tonight_el() = shoot("build/layout/el_tonight.png", 1.3f) { el(it, Tab.Tonight) }
+    @Config(qualifiers = "w320dp-h2600dp-night-xhdpi")
+    @Test fun h2_moon_el() = shoot("build/layout/el_moon.png", 1.3f) { el(it, Tab.Moon) }
+    @Config(qualifiers = "w320dp-h2600dp-night-xhdpi")
+    @Test fun h3_milkyway_el() = shoot("build/layout/el_milkyway.png", 1.3f) { el(it, Tab.MilkyWay) }
+    @Config(qualifiers = "w320dp-h2600dp-night-xhdpi")
+    @Test fun h4_events_el() = shoot("build/layout/el_events.png", 1.3f) { el(it, Tab.Events) }
+    @Config(qualifiers = "w320dp-h640dp-night-xhdpi")
+    @Test fun h5_planner_el() = shoot("build/layout/el_planner.png", 1.3f) { el(it, Tab.Planner) }
+    @Config(qualifiers = "w320dp-h2600dp-night-xhdpi")
+    @Test fun h6_settings_el() = shoot("build/layout/el_settings.png", 1.3f) { el(it, Tab.Tonight); it.showSettings = true }
 
     @org.junit.After fun english() { com.polemarxos.nightframe.i18n.Lang.greek = false }
 }

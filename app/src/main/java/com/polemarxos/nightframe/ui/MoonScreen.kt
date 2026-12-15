@@ -53,7 +53,7 @@ fun MoonScreen(vm: AppViewModel) {
         if (m == null) { LinearProgressIndicator(Modifier.fillMaxWidth()); return@Column }
         Section(if (vm.date == LocalDate.now(vm.zone)) tr("Right now") else "${Fmt.shortDate(vm.date)}, 22:00") {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                MoonPicture(m.phaseAngle, 120.dp, south)
+                MoonPicture(m.phaseAngle, 96.dp, south)
                 Spacer(Modifier.width(16.dp))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(m.phaseName, style = MaterialTheme.typography.titleLarge)

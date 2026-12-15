@@ -1,5 +1,12 @@
 # Changes
 
+## 1.4.0
+- New widget "Full moon & eclipse": the next full moon and the next solar eclipse, whether you can see it from where you are (and when the next one you can see is)
+- Eclipses & events widget: pictures of how each event will look instead of names, and a new compact strip size (four pictures with dates)
+- Pictures of how every eclipse will look from where you are: total (with corona), ring of fire, partial with the real covered part, blood moon, partial and penumbral lunar
+- Small planet pictures (Mercury, Venus, Mars, Jupiter, Saturn) instead of coloured dots; meteor shower picture
+- Greek: no more words cut in half; shorter date in the date bar; "Σχέδιο" tab name
+
 ## 1.3.0
 - Greek translation of the whole app, widgets and alerts (Settings → Language: phone's language, English or Ελληνικά); dates follow the language
 - New widgets, redesigned: Moon phase (1×1, 2×2 and wide), Tonight's sky (score, sunset, golden hour, Milky Way, Moon; taller sizes add the next full moon and eclipses) and the new Eclipses & events widget (next solar and lunar eclipse, full moon, meteor shower)

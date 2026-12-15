@@ -6,4 +6,6 @@
     <string name="widget_sky_desc">Night score, sunset, golden hour, Milky Way and the Moon. Make it taller for the next eclipses.</string>
     <string name="widget_events">Eclipses &amp; events</string>
     <string name="widget_events_desc">Next solar and lunar eclipse, full moon and meteor shower, with dates and countdowns.</string>
+    <string name="widget_next">Full moon &amp; eclipse</string>
+    <string name="widget_next_desc">The next full moon and the next solar eclipse, and whether you can see it from where you are.</string>
 </resources>

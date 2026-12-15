@@ -1,5 +1,6 @@
 package com.polemarxos.nightframe.ui
 
+import androidx.compose.ui.graphics.asImageBitmap
 import com.polemarxos.nightframe.i18n.tr
 import androidx.compose.foundation.Canvas
 import androidx.compose.material.icons.filled.Explore
@@ -91,9 +92,10 @@ fun Section(title: String, modifier: Modifier = Modifier, action: (@Composable (
 }
 
 @Composable
-fun LabelRow(label: String, value: String, valueColor: Color = MaterialTheme.colorScheme.onSurface, dot: Color? = null) {
+fun LabelRow(label: String, value: String, valueColor: Color = MaterialTheme.colorScheme.onSurface, dot: Color? = null, icon: (@Composable () -> Unit)? = null) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        if (dot != null) { Dot(dot); Spacer(Modifier.width(8.dp)) }
+        if (icon != null) { icon(); Spacer(Modifier.width(8.dp)) }
+        else if (dot != null) { Dot(dot); Spacer(Modifier.width(8.dp)) }
         Text(label, Modifier.weight(0.5f), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.width(8.dp))
         Text(value, Modifier.weight(0.5f), style = MaterialTheme.typography.bodyMedium, color = valueColor)
@@ -123,6 +125,26 @@ fun FindButton(text: String, onClick: () -> Unit) {
         Spacer(Modifier.width(8.dp))
         Text(text)
     }
+}
+
+/** A picture from [com.polemarxos.nightframe.art.Art], drawn once into a bitmap ([key] says when to redraw). */
+@Composable
+fun ArtImage(size: Dp, key: Any, draw: (android.graphics.Canvas, Float) -> Unit) {
+    val px = with(androidx.compose.ui.platform.LocalDensity.current) { size.roundToPx() }.coerceAtLeast(8)
+    val bmp = androidx.compose.runtime.remember(key, px) { com.polemarxos.nightframe.art.Art.bitmap(px, draw).asImageBitmap() }
+    androidx.compose.foundation.Image(bmp, null, Modifier.size(size))
+}
+
+/** A small planet picture. */
+@Composable
+fun PlanetImage(t: com.polemarxos.nightframe.astro.Target, size: Dp = 24.dp) =
+    ArtImage(size, t) { c, s -> com.polemarxos.nightframe.art.Art.planet(c, s, t) }
+
+/** How an eclipse looks (from here when visible). */
+@Composable
+fun EclipseImage(e: com.polemarxos.nightframe.astro.Eclipse, size: Dp) {
+    val kind = com.polemarxos.nightframe.art.Art.kindOf(e); val cover = com.polemarxos.nightframe.art.Art.coverOf(e)
+    ArtImage(size, "$kind$cover") { c, s -> com.polemarxos.nightframe.art.Art.draw(c, s, kind, cover) }
 }
 
 @Composable
@@ -170,7 +192,7 @@ object Fmt {
     fun day(ms: Long): String = Instant.ofEpochMilli(ms).atZone(zone).format(f("EEE d MMM"))
     fun dayYear(ms: Long): String = Instant.ofEpochMilli(ms).atZone(zone).format(f("EEE d MMM yyyy"))
     fun dayTime(ms: Long?): String = ms?.let { Instant.ofEpochMilli(it).atZone(zone).format(f("EEE d MMM, HH:mm")) } ?: "—"
-    fun date(d: java.time.LocalDate): String = d.format(f("EEEE d MMMM yyyy"))
+    fun date(d: java.time.LocalDate): String = d.format(f("EEE d MMM yyyy"))
     fun shortDate(d: java.time.LocalDate): String = d.format(f("EEE d MMM"))
     fun span(a: Long?, b: Long?) = if (a == null && b == null) "—" else "${time(a)} – ${time(b)}"
     fun deg(v: Double) = String.format(Locale.US, "%.0f°", v)

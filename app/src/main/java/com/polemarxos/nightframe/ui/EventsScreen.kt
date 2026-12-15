@@ -61,7 +61,7 @@ fun EventsScreen(vm: AppViewModel) {
                     vm.planets.forEach { p ->
                         Column {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Dot(planetColor(p.target), 10.dp); Spacer(Modifier.width(8.dp))
+                                PlanetImage(p.target, 30.dp); Spacer(Modifier.width(10.dp))
                                 Text(p.target.label, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
                                 Tag(if (p.visible) tr("Visible") else tr("Not visible"), if (p.visible) Good else MaterialTheme.colorScheme.onSurfaceVariant)
                             }
@@ -92,8 +92,15 @@ private fun EclipseCard(vm: AppViewModel, e: Eclipse) {
         else -> MoonWhite
     }
     Section(e.title, action = { Tag(Fmt.until(e.peak), color) }) {
-        Text(Fmt.dayYear(e.peak), style = MaterialTheme.typography.titleMedium)
-        Text(e.localSummary, color = when (e.visibility) { Visibility.Full -> Good; Visibility.Partly -> Fair; Visibility.None -> MaterialTheme.colorScheme.onSurfaceVariant })
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            EclipseImage(e, 76.dp)
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(Fmt.dayYear(e.peak), style = MaterialTheme.typography.titleMedium)
+                Text(e.localSummary, color = when (e.visibility) { Visibility.Full -> Good; Visibility.Partly -> Fair; Visibility.None -> MaterialTheme.colorScheme.onSurfaceVariant })
+                if (e.visibility == Visibility.None) Hint(tr("Picture: how it looks where it is best seen"))
+            }
+        }
         if (e.visibility != Visibility.None) {
             HorizontalDivider()
             if (e.solar) {
@@ -126,7 +133,9 @@ private fun EclipseCard(vm: AppViewModel, e: Eclipse) {
 private fun ShowerCard(s: ShowerPeak) {
     val c = when { s.radiantAlt < 10 || s.moonIllumination > 0.6 -> Bad; s.moonIllumination > 0.3 -> Fair; else -> Good }
     Section(s.shower.name, action = { Tag(s.rating, c) }) {
-        LabelRow(tr("Peak"), "${Fmt.dayTime(s.peak)} · ${Fmt.until(s.peak)}", Teal)
+        LabelRow(tr("Peak"), "${Fmt.dayTime(s.peak)} · ${Fmt.until(s.peak)}", Teal, icon = {
+            ArtImage(36.dp, "meteors") { cv, sz -> com.polemarxos.nightframe.art.Art.draw(cv, sz, com.polemarxos.nightframe.art.ArtKind.Meteors) }
+        })
         LabelRow(tr("Up to"), tr("{0} meteors/hour (ZHR)", s.shower.zhr))
         LabelRow(tr("From here"), tr("about {0} per hour", s.expected))
         LabelRow(tr("Moon"), tr("{0}% lit", (s.moonIllumination * 100).toInt()))

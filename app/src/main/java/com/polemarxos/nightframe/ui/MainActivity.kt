@@ -131,7 +131,7 @@ fun App(vm: AppViewModel) {
                 NavigationBarItem(vm.tab == Tab.Moon, { vm.openTab(Tab.Moon) }, { Icon(Icons.Filled.DarkMode, null) }, label = { NavLabel(tr("Moon")) })
                 NavigationBarItem(vm.tab == Tab.MilkyWay, { vm.openTab(Tab.MilkyWay) }, { Icon(Icons.Filled.AutoAwesome, null) }, label = { NavLabel(tr("Milky Way")) })
                 NavigationBarItem(vm.tab == Tab.Events, { vm.openTab(Tab.Events) }, { Icon(Icons.Filled.Event, null) }, label = { NavLabel(tr("Events")) })
-                NavigationBarItem(vm.tab == Tab.Planner, { vm.openTab(Tab.Planner) }, { Icon(Icons.Filled.Map, null) }, label = { NavLabel(tr("Planner")) })
+                NavigationBarItem(vm.tab == Tab.Planner, { vm.openTab(Tab.Planner) }, { Icon(Icons.Filled.Map, null) }, label = { NavLabel(tr("Plan")) })
             }
         },
         snackbarHost = { SnackbarHost(snack) },

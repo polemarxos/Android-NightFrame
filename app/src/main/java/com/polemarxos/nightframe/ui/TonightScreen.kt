@@ -90,7 +90,7 @@ fun TonightScreen(vm: AppViewModel) {
         val pl = vm.planets.filter { it.visible }
         if (pl.isNotEmpty()) Section(tr("Planets tonight")) {
             pl.forEach { p ->
-                LabelRow(p.target.label, "${Fmt.time(p.bestMs)} · ${Sky.compass(p.bestAz)} · ${tr("mag")} ${"%.1f".format(java.util.Locale.US, p.magnitude)}", dot = planetColor(p.target))
+                LabelRow(p.target.label, "${Fmt.time(p.bestMs)} · ${Sky.compass(p.bestAz)} · ${tr("mag")} ${"%.1f".format(java.util.Locale.US, p.magnitude)}", icon = { PlanetImage(p.target, 22.dp) })
             }
             Hint(tr("Time and direction when each is highest in a dark sky. Constellations: {0}.", pl.joinToString { tr("{0} in {1}", it.target.label, tr(it.constellation)) }))
         }
@@ -183,21 +183,24 @@ private fun NextUp(vm: AppViewModel) {
     val conj = vm.conjunctions.firstOrNull { it.ms > now && it.visible }
     if (solar == null && lunar == null && shower == null && conj == null) return
     Section(tr("Coming up"), Modifier.clickable { vm.openTab(Tab.Events) }) {
-        solar?.let { EventRow(tr("Next solar eclipse"), it.title, Fmt.dayYear(it.peak), it.visibility.label, Gold) }
-        lunar?.let { EventRow(tr("Next lunar eclipse"), it.title, Fmt.dayYear(it.peak), it.visibility.label, if (it.bloodMoon) Bad else MoonWhite) }
-        if (visible != null && visible != solar && visible != lunar) EventRow(tr("Next eclipse you can see"), visible.title, Fmt.dayYear(visible.peak), Fmt.until(visible.peak), Good)
-        shower?.let { EventRow(tr("Meteor shower"), it.shower.name, Fmt.day(it.peak), it.rating, Teal) }
+        solar?.let { EventRow(tr("Next solar eclipse"), it.title, Fmt.dayYear(it.peak), it.visibility.label, Gold) { EclipseImage(it, 44.dp) } }
+        lunar?.let { EventRow(tr("Next lunar eclipse"), it.title, Fmt.dayYear(it.peak), it.visibility.label, if (it.bloodMoon) Bad else MoonWhite) { EclipseImage(it, 44.dp) } }
+        if (visible != null && visible != solar && visible != lunar) EventRow(tr("Next eclipse you can see"), visible.title, Fmt.dayYear(visible.peak), Fmt.until(visible.peak), Good) { EclipseImage(visible, 44.dp) }
+        shower?.let { EventRow(tr("Meteor shower"), it.shower.name, Fmt.day(it.peak), it.rating, Teal) { ArtImage(44.dp, "meteors") { c, s -> com.polemarxos.nightframe.art.Art.draw(c, s, com.polemarxos.nightframe.art.ArtKind.Meteors) } } }
         conj?.let { EventRow(tr("Close pairing"), "${it.a.label} & ${it.b.label}", Fmt.day(it.ms), tr("{0}° apart", "%.1f".format(java.util.Locale.US, it.separation)), Blue) }
     }
 }
 
 /** Small label, a title and the date with extra detail: nothing gets cut on narrow phones. */
 @Composable
-private fun EventRow(label: String, title: String, date: String, detail: String, color: Color) {
-    Column(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(title, style = MaterialTheme.typography.bodyLarge, color = color)
-        Text("$date · $detail", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun EventRow(label: String, title: String, date: String, detail: String, color: Color, image: (@Composable () -> Unit)? = null) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (image != null) { image(); Spacer(Modifier.width(12.dp)) }
+        Column(Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(title, style = MaterialTheme.typography.bodyLarge, color = color)
+            Text("$date · $detail", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 
