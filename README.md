@@ -35,7 +35,8 @@ All sky calculations run on the phone (Astronomy Engine), for your exact locatio
 **Planner**
 - Map (OpenStreetMap): drop a pin at your shooting spot and see the lines to sunrise, sunset, moonrise, moonset and the Milky Way core
 - Time slider showing where the Sun, Moon and core are at any moment
-- **Sky finder**: choose the Moon or the Milky Way and hold up the phone; arrows at the screen edges and "Turn right 40° · Tilt up 15°" directions guide you to it, now, at moonrise or at the core's best time tonight
+- **Sky finder**: choose the Moon, the Milky Way core or the Milky Way band and hold up the phone; arrows at the screen edges and "Turn right 40° · Tilt up 15°" directions guide you to it, now, at moonrise, at the core's best time or at full darkness
+- The real shape of the Milky Way glows over the camera picture; or switch to a drawn night sky with stars, constellations, the Milky Way, the Moon and the Sun
 
 **Widgets and alerts**
 - Two home screen widgets: Moon phase, and Night sky (next full moon, next visible eclipse, tonight's Milky Way, tonight's score)
@@ -65,3 +66,4 @@ Every push to `main` builds and tests; a new version in `app/build.gradle.kts` i
 - Sky calculations: Astronomy Engine © Don Cross, MIT licence (`app/src/main/java/io/github/cosinekitty/astronomy/`)
 - Cloud forecast: [Open-Meteo](https://open-meteo.com)
 - Map: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, via osmdroid
+- Stars, constellations and the Milky Way outline: [d3-celestial](https://github.com/ofrohn/d3-celestial) © 2015 Olaf Frohn, BSD licence (`app/src/main/assets/sky/`, rebuilt with `tools/make_sky_data.py`)

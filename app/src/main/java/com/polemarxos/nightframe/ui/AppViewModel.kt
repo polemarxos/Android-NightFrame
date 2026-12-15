@@ -52,6 +52,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var showAr by mutableStateOf(false)
     /** What the sky finder looks for. */
     var arTarget by mutableStateOf(FindTarget.Moon)
+    /** Sky finder background: drawn night sky instead of the camera. */
+    var arDrawnSky by mutableStateOf(false)
     /** Screenshots: where the phone points in the finder (azimuth, pitch). */
     var previewPose = 0.0 to 0.0
 

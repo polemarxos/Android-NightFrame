@@ -105,6 +105,9 @@ class Screens {
     @Test fun c6_finder_arrow() = shoot("build/layout/finder_arrow.png") { it.previewPose = 200.0 to 10.0; it.arTarget = com.polemarxos.nightframe.ui.FindTarget.MilkyWay; it.showAr = true }
     @Test fun c7_finder_on() = shoot("build/layout/finder_on.png") { it.previewPose = 125.0 to 8.0; it.arTarget = com.polemarxos.nightframe.ui.FindTarget.MilkyWay; it.showAr = true }
     @Test fun c8_finder_moon() = shoot("build/layout/finder_moon.png") { it.previewPose = 90.0 to 30.0; it.arTarget = com.polemarxos.nightframe.ui.FindTarget.Moon; it.showAr = true }
+    @Test fun c9_finder_sky() = shoot("build/layout/finder_sky.png") { it.previewPose = 150.0 to 25.0; it.arTarget = com.polemarxos.nightframe.ui.FindTarget.Band; it.arDrawnSky = true; it.showAr = true }
+    @Test fun d1_finder_sky_up() = shoot("build/layout/finder_sky_up.png") { it.previewPose = 90.0 to 55.0; it.arTarget = com.polemarxos.nightframe.ui.FindTarget.Band; it.arDrawnSky = true; it.showAr = true }
+    @Test fun d2_finder_high_arrow() = shoot("build/layout/finder_high.png") { it.previewPose = 200.0 to -20.0; it.arTarget = com.polemarxos.nightframe.ui.FindTarget.Band; it.showAr = true }
 
     /** Both home-screen widgets over a photo-like background. */
     @Test fun c5_widgets() {

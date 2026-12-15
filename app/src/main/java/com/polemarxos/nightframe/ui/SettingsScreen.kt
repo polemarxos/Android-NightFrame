@@ -99,7 +99,7 @@ fun SettingsScreen(vm: AppViewModel) {
             LabelRow("Version", Updater.currentVersion)
             SwitchRow("Check for updates", "When the app opens", p.checkUpdates) { set { p.checkUpdates = it } }
             TextButton(onClick = { vm.checkForUpdate(manual = true) }) { Text("Check now") }
-            Hint("Sky calculations: Astronomy Engine by Don Cross (MIT licence), accurate to about a minute. Cloud forecast: Open-Meteo.com. Map: © OpenStreetMap contributors.")
+            Hint("Sky calculations: Astronomy Engine by Don Cross (MIT licence), accurate to about a minute. Cloud forecast: Open-Meteo.com. Map: © OpenStreetMap contributors. Stars, constellations and Milky Way outline: d3-celestial © 2015 Olaf Frohn (BSD licence).")
         }
     }
 }

@@ -52,6 +52,7 @@ fun MilkyWayScreen(vm: AppViewModel) {
             LabelRow("Core sets", c.coreSet?.let { "${Fmt.dayTime(it)}" } ?: "—")
             LabelRow("Moon", "${(c.moonIllumination * 100).toInt()}% lit")
             FindButton("Find the core in the sky") { vm.openFinder(FindTarget.MilkyWay) }
+            FindButton("Find the Milky Way band") { vm.openFinder(FindTarget.Band) }
         }
         NightChart(vm)
         Season(vm)

@@ -1,5 +1,13 @@
 # Changes
 
+## 1.2.0
+- Sky finder: new "Band" target that guides you to the brightest part of the Milky Way you can see now (Cygnus, Cassiopeia, Auriga… or the core in summer), or at full darkness
+- The real shape of the Milky Way glows over the camera picture
+- New drawn night sky: switch between Camera and Sky to see stars, constellations, the Milky Way, the Moon and the Sun, even without the camera
+- Arrows no longer hide under the buttons or text; the Moon / Core / Band choice moved into the bottom card
+- When the target is far behind you, the arrow points the way to turn
+- "Find the Milky Way band" button on the Milky Way page
+
 ## 1.1.0
 - New Sky finder instead of the AR view: pick the Moon or the Milky Way, and arrows at the screen edges guide you to it, with "Turn right / Tilt up" directions and a green "Right in front of you" when you're on it
 - Sky finder can also show where the Moon will rise and where the Milky Way core is at its best time tonight

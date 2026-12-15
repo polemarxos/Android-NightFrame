@@ -63,6 +63,8 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -86,7 +88,7 @@ import kotlin.math.sin
 import kotlin.math.tan
 
 /** Which object the finder looks for. */
-enum class FindTarget { Moon, MilkyWay }
+enum class FindTarget(val label: String) { Moon("Moon"), MilkyWay("Core"), Band("Band") }
 
 /** Phone orientation from the rotation-vector sensor, smoothed. Holds the device→world matrix (world: x east, y magnetic north, z up). */
 private class Orientation(ctx: Context) : SensorEventListener {
@@ -137,6 +139,7 @@ private fun cameraFov(ctx: Context): Float = try {
 private data class Goal(val ms: Long, val pos: AltAz, val title: String, val detail: String, val note: String?)
 
 private fun goal(target: FindTarget, later: Boolean, place: Place, now: Long): Goal = when (target) {
+    FindTarget.Band -> bandGoal(later, place, now)
     FindTarget.Moon -> {
         val nextRise = Sky.riseSet(Target.Moon, place, true, now, 1.2)
         val t = if (later) nextRise ?: now else now
@@ -166,6 +169,40 @@ private fun goal(target: FindTarget, later: Boolean, place: Place, now: Long): G
     }
 }
 
+/** Which part of the band lies at galactic longitude [l] (degrees), and how bright it is (0..1). */
+private fun bandPart(l: Int): Pair<String, Double> = when ((l % 360 + 360) % 360) {
+    in 0..19, in 345..359 -> "the core (Sagittarius)" to 1.0
+    in 20..49 -> "Scutum and Aquila" to 0.8
+    in 50..95 -> "Cygnus" to 0.75
+    in 96..140 -> "Cassiopeia" to 0.5
+    in 141..170 -> "Perseus" to 0.42
+    in 171..205 -> "Auriga and Taurus" to 0.38
+    in 206..245 -> "Monoceros, by Orion" to 0.42
+    in 246..290 -> "Puppis and Vela" to 0.6
+    in 291..320 -> "Carina and Crux" to 0.85
+    else -> "Scorpius" to 0.9
+}
+
+private fun bandGoal(later: Boolean, place: Place, now: Long): Goal {
+    val sd = com.polemarxos.nightframe.astro.SunDay.of(Sky.localDate(now, Fmt.zone), Fmt.zone, place)
+    val dusk = sd.astroDusk
+    val t = if (later && dusk != null && dusk > now) dusk else now
+    // The brightest part well above the haze near the horizon
+    val best = Sky.galacticPlane(t, place, 5).maxByOrNull { (l, h) ->
+        if (h.alt < 12) -1.0 else bandPart(l).second * minOf(1.0, (h.alt - 12) / 20 + 0.4)
+    }
+    val (l, pos) = best ?: (0 to AltAz(-90.0, 0.0))
+    val up = pos.alt >= 12
+    val sun = Sky.altAz(Target.Sun, t, place).alt
+    val note = when {
+        later && (dusk == null || dusk <= now) -> if (dusk == null) "No full darkness tonight." else "It is already fully dark."
+        !up -> "The Milky Way is too low in the sky right now."
+        sun > -12 -> "Still too bright to see it." + (dusk?.takeIf { it > now }?.let { " Full darkness at ${Fmt.time(it)}." } ?: "")
+        else -> "Follow the faint glowing band from here across the sky."
+    }
+    return Goal(t, pos, if (up) "Brightest part: ${bandPart(l).first}" else "Milky Way band", "${Fmt.deg(pos.alt)} high · ${Fmt.dir(pos.az)}", note)
+}
+
 @Composable
 fun ArScreen(vm: AppViewModel) {
     val ctx = LocalContext.current
@@ -185,16 +222,23 @@ fun ArScreen(vm: AppViewModel) {
         onDispose { orient.stop() }
     }
     val fov = remember { cameraFov(ctx) }
+    val catalog = remember { runCatching { SkyCatalog.get(ctx) }.getOrNull() }
     // "Now" moves on every 30 s
     var now by remember { mutableLongStateOf(Fmt.now()) }
     LaunchedEffect(Unit) { if (!vm.previewOnly) while (true) { delay(30_000); now = Fmt.now() } }
     var later by remember { mutableStateOf(false) }
+    val drawn = vm.arDrawnSky || (!granted && !vm.previewOnly)
     val target = vm.arTarget
     val g = remember(target, later, place, now) { goal(target, later, place, now) }
     val declination = remember(place) { GeomagneticField(place.lat.toFloat(), place.lon.toFloat(), place.elevation.toFloat(), now).declination }
+    val moonPos = remember(g.ms) { Sky.altAz(Target.Moon, g.ms, place) }
+    val sunPos = remember(g.ms) { Sky.altAz(Target.Sun, g.ms, place) }
     val phase = remember(g.ms) { Sky.moonPhaseAngle(g.ms) }
-    val band = remember(place, g.ms, target) { if (target == FindTarget.MilkyWay) Sky.galacticPlane(g.ms, place, 4) else emptyList() }
-    val color = if (target == FindTarget.Moon) MoonWhite else Violet
+    val color = when (target) { FindTarget.Moon -> MoonWhite; else -> Violet }
+    val name = when (target) { FindTarget.Moon -> "Moon"; FindTarget.MilkyWay -> "Milky Way core"; FindTarget.Band -> "Milky Way" }
+    // Space taken by the top bar and the bottom card: the arrows stay between them
+    var topPx by remember { mutableFloatStateOf(0f) }
+    var cardTopPx by remember { mutableFloatStateOf(0f) }
 
     // Where the camera points (true north), for the turn / tilt text
     @Suppress("UNUSED_EXPRESSION") orient.tick
@@ -206,66 +250,108 @@ fun ArScreen(vm: AppViewModel) {
     val centered = abs(turn) < 4 && abs(tilt) < 4
 
     Box(Modifier.fillMaxSize().background(Color.Black)) {
-        if (granted && !vm.previewOnly) CameraPreview()
+        if (!drawn) CameraPreview()
         Canvas(Modifier.fillMaxSize()) {
             @Suppress("UNUSED_EXPRESSION") orient.tick // redraw on every sensor update
             val viewImgH = if (size.height / size.width > 4f / 3f) size.height else size.width * 4f / 3f
             val f = (viewImgH / 2f) / tan(Math.toRadians(fov / 2.0)).toFloat()
-            /** Camera-space direction (x right, y up, z forward). */
+            val scr = Screen(size.width, size.height, f)
+            /** Camera-space direction (x right, y up, z forward) of an altitude/azimuth. */
             fun cam(h: AltAz): Triple<Float, Float, Float> {
                 val az = Math.toRadians(h.az - declination); val alt = Math.toRadians(h.alt)
                 val w0 = (sin(az) * cos(alt)).toFloat(); val w1 = (cos(az) * cos(alt)).toFloat(); val w2 = sin(alt).toFloat()
                 return Triple(r[0] * w0 + r[3] * w1 + r[6] * w2, r[1] * w0 + r[4] * w1 + r[7] * w2, -(r[2] * w0 + r[5] * w1 + r[8] * w2))
             }
-            fun project(h: AltAz): Offset? {
-                val (x, y, z) = cam(h)
-                if (z < 0.1f) return null
-                return Offset(size.width / 2 + f * x / z, size.height / 2 - f * y / z)
+            fun project(h: AltAz): Offset? { val (x, y, z) = cam(h); return scr.at(x.toDouble(), y.toDouble(), z.toDouble()) }
+
+            if (drawn) drawRect(skyColor(sunPos.alt))
+            val sky = SkyCamera(g.ms, place, r, declination)
+            // The Milky Way: its real shape in five brightness steps
+            if (catalog != null) {
+                val paths = milkyWayPaths(catalog, sky, scr)
+                val a = if (drawn) 0.085f else 0.11f
+                paths.forEach { drawPath(it, Color(0xFFD9D2FF).copy(alpha = a)) }
             }
-            // Horizon and compass points, kept faint
+            if (drawn && catalog != null) {
+                // Constellation lines and names
+                val lc = Color(0x5585A0E0)
+                for (l in catalog.lines) {
+                    var prev: Offset? = null
+                    for (i in 0 until l.size / 3) {
+                        val vx = l[i * 3]; val vy = l[i * 3 + 1]; val vz = l[i * 3 + 2]
+                        val p = scr.at(sky.x(vx, vy, vz), sky.y(vx, vy, vz), sky.z(vx, vy, vz))
+                        if (p != null && prev != null) drawLine(lc, prev, p, 1.dp.toPx())
+                        prev = p
+                    }
+                }
+                for (n in catalog.names) if (n.rank == 1) scr.at(sky.x(n.x, n.y, n.z), sky.y(n.x, n.y, n.z), sky.z(n.x, n.y, n.z))?.let {
+                    label(n.name.uppercase(), it, Color(0x8899AADD), 10f)
+                }
+                // Stars, bigger when brighter
+                for (st in catalog.stars) {
+                    val p = scr.at(sky.x(st.x, st.y, st.z), sky.y(st.x, st.y, st.z), sky.z(st.x, st.y, st.z)) ?: continue
+                    if (p.x < -10 || p.y < -10 || p.x > size.width + 10 || p.y > size.height + 10) continue
+                    val rad = ((5.3f - st.mag) * 0.55f).coerceIn(0.5f, 3.6f).dp.toPx()
+                    drawCircle(starColor(st.bv), rad, p)
+                    if (st.name.isNotEmpty() && st.mag < 1.6f) label(st.name, p + Offset(0f, -rad - 5.dp.toPx()), Color(0xBBDDE4F5), 11f)
+                }
+            }
+            // The ground: dark below the horizon (see-through over the camera)
+            val ground = Path()
+            val xs = DoubleArray(8); val ys = DoubleArray(8); val zs = DoubleArray(8)
+            for (a0 in 0 until 360 step 10) {
+                val ring = listOf(AltAz(0.0, a0.toDouble()), AltAz(0.0, a0 + 10.0), AltAz(-30.0, a0 + 10.0), AltAz(-60.0, a0 + 10.0),
+                    AltAz(-89.0, a0 + 10.0), AltAz(-89.0, a0.toDouble()), AltAz(-60.0, a0.toDouble()), AltAz(-30.0, a0.toDouble()))
+                ring.forEachIndexed { i, h -> val (x, y, z) = cam(h); xs[i] = x.toDouble(); ys[i] = y.toDouble(); zs[i] = z.toDouble() }
+                scr.polygon(xs, ys, zs, 8, ground)
+            }
+            drawPath(ground, if (drawn) Color(0xFF0A0D12) else Color(0x8C000000))
+            // Horizon and compass points
             var last: Offset? = null
             for (a in 0..360 step 3) {
                 val p = project(AltAz(0.0, a.toDouble()))
-                if (p != null && last != null) drawLine(Color(0x66FFFFFF), last, p, 1.dp.toPx())
+                if (p != null && last != null) drawLine(Color(0x88FFFFFF), last, p, 1.dp.toPx())
                 last = p
             }
-            listOf(0 to "N", 90 to "E", 180 to "S", 270 to "W").forEach { (a, n) ->
-                project(AltAz(0.0, a.toDouble()))?.let { label(n, it + Offset(0f, 22.dp.toPx()), Color(0xCCFFFFFF), 15f, bold = true) }
+            listOf(0 to "N", 45 to "NE", 90 to "E", 135 to "SE", 180 to "S", 225 to "SW", 270 to "W", 315 to "NW").forEach { (a, n) ->
+                project(AltAz(0.0, a.toDouble()))?.let { label(n, it + Offset(0f, 22.dp.toPx()), Color(0xCCFFFFFF), if (n.length == 1) 15f else 12f, bold = n.length == 1) }
             }
-            // The Milky Way band, faint, to help with framing
-            var prev: Offset? = null
-            band.forEach { (_, h) ->
-                val p = if (h.alt > -2) project(h) else null
-                if (p != null && prev != null && (p - prev!!).getDistance() < size.maxDimension / 3) drawLine(Violet.copy(alpha = 0.16f), prev!!, p, 28.dp.toPx())
-                prev = p
+            // In the drawn sky the Sun and Moon are always shown
+            if (drawn) {
+                if (target != FindTarget.Moon) project(moonPos)?.let { moon(it, 10.dp.toPx(), phase, place.lat < 0); label("Moon", it + Offset(0f, 26.dp.toPx()), MoonWhite, 12f) }
+                project(sunPos)?.let { drawCircle(Gold, 12.dp.toPx(), it); label("Sun", it + Offset(0f, 30.dp.toPx()), Gold, 12f) }
             }
+
             // The target: a marker when on screen, else an arrow at the edge pointing to it
             val p = project(g.pos)
             val m = 34.dp.toPx()
-            val top = 140.dp.toPx(); val bottom = 290.dp.toPx()
-            val inside = p != null && p.x in m..(size.width - m) && p.y in top..(size.height - bottom)
+            val top = topPx + 40.dp.toPx(); val bottom = (if (cardTopPx > 0) cardTopPx else size.height * 0.6f) - 40.dp.toPx()
+            val inside = p != null && p.x in m..(size.width - m) && p.y in top..bottom
             if (p != null && inside) {
                 val rad = 24.dp.toPx()
                 drawCircle(color.copy(alpha = 0.15f), rad * 2f, p)
                 drawCircle(if (centered) Good else color, rad * 1.5f, p, style = Stroke((if (centered) 4f else 2.5f).dp.toPx()))
                 if (target == FindTarget.Moon) moon(p, rad, phase, place.lat < 0)
                 else { drawCircle(Violet.copy(alpha = 0.55f), rad * 0.9f, p); drawCircle(Color.White, rad * 0.25f, p) }
-                label(if (target == FindTarget.Moon) "Moon" else "Milky Way core", p + Offset(0f, rad * 1.5f + 22.dp.toPx()), color, 15f, bold = true)
-            } else {
+                label(name, p + Offset(0f, rad * 1.5f + 22.dp.toPx()), color, 15f, bold = true)
+            } else if (bottom > top) {
                 val (x, y, z) = cam(g.pos)
                 // Screen direction towards the target; when it is right behind, the shorter turn
                 var dx = x; var dy = -y
-                if (z < 0.1f && hypot(dx, dy) < 0.15f) { dx = if (turn >= 0) 1f else -1f; dy = 0f }
+                // Far off (more than ~60°): point the way the text says (turn first, then tilt)
+                if (z < 0.5f) { dx = turn.toFloat(); dy = -tilt.toFloat() }
+                if (hypot(dx, dy) < 1e-3f) { dx = if (turn >= 0) 1f else -1f; dy = 0f }
                 val len = hypot(dx, dy).coerceAtLeast(1e-4f)
                 dx /= len; dy /= len
-                val cx = size.width / 2; val cy = (top + size.height - bottom) / 2
-                val hw = size.width / 2 - m; val hh = (size.height - bottom - top) / 2
+                val cx = size.width / 2; val cy = (top + bottom) / 2
+                val hw = size.width / 2 - m; val hh = (bottom - top) / 2
                 val t = minOf(if (abs(dx) > 1e-4f) hw / abs(dx) else Float.MAX_VALUE, if (abs(dy) > 1e-4f) hh / abs(dy) else Float.MAX_VALUE)
                 val at = Offset(cx + dx * t, cy + dy * t)
                 arrow(at, Math.toDegrees(atan2(dy, dx).toDouble()).toFloat(), color)
-                // Label under the arrow, kept on screen
-                val lx = at.x.coerceIn(56.dp.toPx(), size.width - 56.dp.toPx())
-                label(if (target == FindTarget.Moon) "Moon" else "Milky Way", Offset(lx, at.y + 50.dp.toPx()), color, 14f, bold = true)
+                // Label on the inner side of the arrow, never under the bars
+                val lx = at.x.coerceIn(60.dp.toPx(), size.width - 60.dp.toPx())
+                val ly = if (dy < -0.5f) at.y + 52.dp.toPx() else at.y - 36.dp.toPx()
+                label(name, Offset(lx, ly), color, 14f, bold = true)
             }
             // Aim point in the middle
             val c = Offset(size.width / 2, size.height / 2)
@@ -273,31 +359,32 @@ fun ArScreen(vm: AppViewModel) {
             drawCircle(Color(0x99FFFFFF), 2.dp.toPx(), c)
         }
 
-        // Top: back and what to find
-        Column(Modifier.statusBarsPadding().fillMaxWidth().background(Color(0x99000000)).padding(horizontal = 8.dp, vertical = 6.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { vm.showAr = false }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = Color.White) }
-                Text("Sky finder", color = Color.White, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-            }
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
-                FindTarget.entries.forEachIndexed { i, t ->
-                    SegmentedButton(target == t, { vm.arTarget = t; later = false }, SegmentedButtonDefaults.itemShape(i, 2)) {
-                        Text(if (t == FindTarget.Moon) "Moon" else "Milky Way")
-                    }
-                }
+        // Top: back, and camera or drawn sky
+        Row(
+            Modifier.statusBarsPadding().fillMaxWidth().background(Color(0x99000000)).padding(horizontal = 8.dp, vertical = 4.dp)
+                .onGloballyPositioned { topPx = it.boundsInRoot().bottom },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(onClick = { vm.showAr = false }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = Color.White) }
+            Text("Sky finder", color = Color.White, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            SingleChoiceSegmentedButtonRow {
+                SegmentedButton(!drawn, { vm.arDrawnSky = false; if (!granted && !vm.previewOnly) ask.launch(Manifest.permission.CAMERA) },
+                    SegmentedButtonDefaults.itemShape(0, 2), icon = {}) { Text("Camera") }
+                SegmentedButton(drawn, { vm.arDrawnSky = true }, SegmentedButtonDefaults.itemShape(1, 2), icon = {}) { Text("Sky") }
             }
         }
 
-        // Bottom: the guidance card
+        // Bottom: what to find and the guidance
         Surface(
-            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(12.dp).fillMaxWidth(),
+            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(12.dp).fillMaxWidth()
+                .onGloballyPositioned { cardTopPx = it.boundsInRoot().top },
             shape = RoundedCornerShape(20.dp), color = Color(0xE6101628),
         ) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (!granted && !vm.previewOnly) {
-                    Text("Allow the camera to see the sky behind the guide.", color = Color.White,
-                        modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
-                    Button(onClick = { ask.launch(Manifest.permission.CAMERA) }, Modifier.fillMaxWidth()) { Text("Allow camera") }
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                    FindTarget.entries.forEachIndexed { i, t ->
+                        SegmentedButton(target == t, { vm.arTarget = t; later = false }, SegmentedButtonDefaults.itemShape(i, 3), icon = {}) { Text(t.label) }
+                    }
                 }
                 Text(
                     when {
@@ -312,15 +399,12 @@ fun ArScreen(vm: AppViewModel) {
                 Text("${if (later) Fmt.dayTime(g.ms) else "Now"} · ${g.detail}", color = Color(0xCCFFFFFF),
                     style = MaterialTheme.typography.bodyMedium, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
                 g.note?.let { Text(it, color = Fair, style = MaterialTheme.typography.bodySmall, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center) }
-                Spacer(Modifier.height(2.dp))
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                    SegmentedButton(!later, { later = false }, SegmentedButtonDefaults.itemShape(0, 2)) { Text("Now") }
-                    SegmentedButton(later, { later = true }, SegmentedButtonDefaults.itemShape(1, 2)) {
-                        Text(if (target == FindTarget.Moon) "Moonrise" else "Best time")
+                    SegmentedButton(!later, { later = false }, SegmentedButtonDefaults.itemShape(0, 2), icon = {}) { Text("Now") }
+                    SegmentedButton(later, { later = true }, SegmentedButtonDefaults.itemShape(1, 2), icon = {}) {
+                        Text(when (target) { FindTarget.Moon -> "Moonrise"; FindTarget.MilkyWay -> "Best time"; FindTarget.Band -> "Full dark" })
                     }
                 }
-                Text("If the arrows look wrong, move the phone in a figure 8 to calibrate the compass.",
-                    color = Color(0x99FFFFFF), style = MaterialTheme.typography.bodySmall, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
             }
         }
     }

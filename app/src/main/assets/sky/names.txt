@@ -1,0 +1,90 @@
+# ra dec rank name
+0.75 43.00 1 Andromeda
+156.00 -36.00 3 Air Pump
+240.00 -74.00 3 Bird of Paradise
+337.50 -5.00 2 Aquarius
+291.00 8.00 1 Eagle
+258.00 -56.00 3 Altar
+42.00 22.00 1 Ram
+82.50 37.00 1 Charioteer
+223.50 35.00 1 Herdsman
+73.50 -42.00 3 Graving tool
+84.00 72.00 2 Giraffe
+128.25 27.00 2 Crab
+192.00 43.00 2 Hunting Dogs
+97.50 -26.00 1 Great Dog
+109.50 5.00 2 Little Dog
+315.00 -22.00 2 Capricorn
+144.00 -66.00 1 Keel
+354.00 55.50 1 Cassiopeia
+199.50 -40.00 1 Centaur
+337.50 71.00 2 Cepheus
+28.50 -5.00 1 Whale
+189.00 -81.00 3 Chamaeleon
+217.50 -67.00 3 Compass
+85.50 -39.00 3 Dove
+193.50 24.00 3 Berenice's Hair
+282.00 -40.00 3 Southern Crown
+238.50 32.00 2 Northern Crown
+186.00 -19.50 3 Crow
+174.75 -15.00 3 Cup
+193.50 -62.00 2 Cross
+307.50 50.00 1 Swan
+309.00 6.00 3 Dolphin
+76.50 -64.00 3 Goldfish
+268.50 64.00 2 Dragon
+320.25 11.50 3 Colt
+52.50 -18.00 1 Eridanus
+40.50 -28.00 3 Furnace
+107.25 23.50 1 Twins
+342.00 -41.50 3 Crane
+253.50 35.00 2 Hercules
+51.00 -52.00 3 Clock
+150.00 -22.00 2 Sea Serpent
+34.50 -72.00 3 Hydrus
+318.00 -55.50 3 Indian
+342.00 47.00 3 Lizard
+159.00 15.00 1 Lion
+157.50 30.00 3 Little Lion
+88.50 -25.00 3 Hare
+231.00 -26.00 2 Balance
+228.75 -35.00 3 Wolf
+121.50 49.00 3 Lynx
+279.00 30.00 2 Lyre
+82.50 -80.00 3 Mensa
+316.50 -37.00 3 Microscope
+114.75 -6.00 2 Unicorn
+195.00 -73.00 3 Fly
+243.00 -52.00 3 Level
+300.00 -80.00 3 Octant
+258.00 3.00 2 Ophiuchus
+84.00 13.00 1 Orion
+297.00 -62.00 2 Peacock
+334.50 16.00 1 Pegasus
+66.00 45.00 1 Perseus
+16.50 -43.00 2 Phoenix
+82.50 -50.00 3 Painter
+19.50 15.00 2 Fishes
+333.00 -29.00 2 Southern Fish
+111.00 -46.00 2 Poop Deck
+132.00 -24.00 3 Compass
+55.50 -61.00 3 Net
+291.00 18.00 3 Arrow
+292.50 -34.00 1 Archer
+249.00 -38.00 1 Scorpion
+1.50 -33.00 3 Sculptor
+282.00 -12.50 3 Shield
+232.50 5.00 3 Serpent
+280.50 3.00 3 Serpent
+157.50 -7.00 3 Sextant
+54.00 15.00 1 Bull
+277.50 -54.00 3 Telescope
+27.00 34.00 3 Triangle
+240.00 -67.50 2 Southern Triangle
+348.00 -64.00 3 Toucan
+165.00 48.00 1 Big Dipper
+226.50 68.00 2 Little Dipper
+143.25 -46.00 2 Sails
+199.50 -4.00 1 Virgin
+111.00 -73.00 3 Flying Fish
+295.50 21.00 3 Little Fox
