@@ -137,7 +137,7 @@ private fun DayChip(n: NightScore, selected: Boolean, modifier: Modifier, onClic
         color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         Column(Modifier.padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            FitText(n.date.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.getDefault()),
+            FitText(n.date.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.ENGLISH),
                 MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center))
             FitText("${n.score}", MaterialTheme.typography.titleSmall.copy(color = scoreColor(n.score), fontWeight = FontWeight.Bold, textAlign = TextAlign.Center))
         }

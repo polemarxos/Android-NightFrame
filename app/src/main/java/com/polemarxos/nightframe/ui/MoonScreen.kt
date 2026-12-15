@@ -68,6 +68,7 @@ fun MoonScreen(vm: AppViewModel) {
                     "${Fmt.time(e.ms)}${if (Sky.localDate(e.ms, vm.zone) != vm.date) " (next day)" else ""} · ${Fmt.dir(e.az)}",
                     dot = if (e.rise) MoonWhite else Color.Gray)
             }
+            FindButton("Find the Moon in the sky") { vm.openFinder(FindTarget.Moon) }
             Hint("Tip: a full moon looks best in the minutes after moonrise, while the sky is still blue and the Moon sits low next to the landscape.")
         }
         MonthGrid(vm, south)
@@ -109,7 +110,7 @@ private fun MonthGrid(vm: AppViewModel, south: Boolean) {
     val phases = remember(month, vm.zone) {
         (1..month.lengthOfMonth()).map { d -> Sky.moonPhaseAngle(month.atDay(d).atTime(22, 0).atZone(vm.zone).toInstant().toEpochMilli()) }
     }
-    Section("${month.month.getDisplayName(TextStyle.FULL, Locale.getDefault())} ${month.year}", action = {
+    Section("${month.month.getDisplayName(TextStyle.FULL, Locale.ENGLISH)} ${month.year}", action = {
         Row {
             IconButton(onClick = { month = month.minusMonths(1) }) { Icon(Icons.Filled.ChevronLeft, "Previous month") }
             IconButton(onClick = { month = month.plusMonths(1) }) { Icon(Icons.Filled.ChevronRight, "Next month") }
@@ -118,7 +119,7 @@ private fun MonthGrid(vm: AppViewModel, south: Boolean) {
         val firstDow = month.atDay(1).dayOfWeek.value - 1 // Monday first
         Row(Modifier.fillMaxWidth()) {
             java.time.DayOfWeek.entries.forEach { d ->
-                Text(d.getDisplayName(TextStyle.NARROW, Locale.getDefault()), Modifier.weight(1f), textAlign = TextAlign.Center,
+                Text(d.getDisplayName(TextStyle.NARROW, Locale.ENGLISH), Modifier.weight(1f), textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }

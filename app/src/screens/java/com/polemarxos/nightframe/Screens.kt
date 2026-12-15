@@ -101,6 +101,11 @@ class Screens {
     @Config(qualifiers = "w360dp-h2600dp-night-xhdpi")
     @Test fun c4_milkyway_all() = shoot("build/layout/milkyway_all.png") { it.tab = Tab.MilkyWay }
 
+    // Sky finder: the Moon off to the left (arrow), and the core in view
+    @Test fun c6_finder_arrow() = shoot("build/layout/finder_arrow.png") { it.previewPose = 200.0 to 10.0; it.arTarget = com.polemarxos.nightframe.ui.FindTarget.MilkyWay; it.showAr = true }
+    @Test fun c7_finder_on() = shoot("build/layout/finder_on.png") { it.previewPose = 125.0 to 8.0; it.arTarget = com.polemarxos.nightframe.ui.FindTarget.MilkyWay; it.showAr = true }
+    @Test fun c8_finder_moon() = shoot("build/layout/finder_moon.png") { it.previewPose = 90.0 to 30.0; it.arTarget = com.polemarxos.nightframe.ui.FindTarget.Moon; it.showAr = true }
+
     /** Both home-screen widgets over a photo-like background. */
     @Test fun c5_widgets() {
         val ctx = ApplicationProvider.getApplicationContext<Application>()

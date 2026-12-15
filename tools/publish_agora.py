@@ -167,7 +167,7 @@ def main():
                        "moon phases with a calendar, moonrise and moonset, supermoons and blue moons, golden and blue hour, "
                        "solar and lunar eclipses (blood moons) with local times, meteor showers, planets and conjunctions. "
                        "A night sky score from the cloud forecast, a map planner with sun, moon and Milky Way directions, "
-                       "an AR sky view, home screen widgets and alerts. All sky calculations run on the phone.",
+                       "a Sky finder that guides you to the Moon and the Milky Way with arrows, home screen widgets and alerts. All sky calculations run on the phone.",
     }
     if entry is None:
         apps.append({

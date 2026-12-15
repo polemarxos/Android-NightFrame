@@ -104,7 +104,7 @@ fun PlannerScreen(vm: AppViewModel) {
             if (vm.previewOnly) Surface(Modifier.fillMaxSize(), color = Color(0xFF1A2338)) {}
             else OsmMap(ctx, pin, bearings + liveBearings) { vm.plannerPin = it }
             Column(Modifier.align(Alignment.TopEnd).padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                AssistChip(onClick = { vm.showAr = true }, label = { Text("AR view") }, leadingIcon = { Icon(Icons.Filled.CameraAlt, null, Modifier.size(18.dp)) })
+                AssistChip(onClick = { vm.openFinder(FindTarget.Moon) }, label = { Text("Sky finder") }, leadingIcon = { Icon(Icons.Filled.CameraAlt, null, Modifier.size(18.dp)) })
                 if (vm.plannerPin != null) AssistChip(onClick = { vm.plannerPin = null }, label = { Text("Back to my spot") },
                     leadingIcon = { Icon(Icons.Filled.MyLocation, null, Modifier.size(18.dp)) })
             }

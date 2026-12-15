@@ -51,6 +51,7 @@ fun MilkyWayScreen(vm: AppViewModel) {
             LabelRow("Core rises", c.coreRise?.let { "${Fmt.dayTime(it)}" } ?: "—")
             LabelRow("Core sets", c.coreSet?.let { "${Fmt.dayTime(it)}" } ?: "—")
             LabelRow("Moon", "${(c.moonIllumination * 100).toInt()}% lit")
+            FindButton("Find the core in the sky") { vm.openFinder(FindTarget.MilkyWay) }
         }
         NightChart(vm)
         Season(vm)
@@ -132,7 +133,7 @@ private fun Season(vm: AppViewModel) {
         }
         Row(Modifier.fillMaxWidth()) {
             months.forEach { (m, _) ->
-                Text(m.month.getDisplayName(TextStyle.NARROW, Locale.getDefault()), Modifier.weight(1f), textAlign = TextAlign.Center,
+                Text(m.month.getDisplayName(TextStyle.NARROW, Locale.ENGLISH), Modifier.weight(1f), textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }

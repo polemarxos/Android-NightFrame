@@ -35,7 +35,7 @@ All sky calculations run on the phone (Astronomy Engine), for your exact locatio
 **Planner**
 - Map (OpenStreetMap): drop a pin at your shooting spot and see the lines to sunrise, sunset, moonrise, moonset and the Milky Way core
 - Time slider showing where the Sun, Moon and core are at any moment
-- **AR sky view**: hold up the phone and see the paths of the Sun, the Moon and the core, and the Milky Way band, over the camera picture
+- **Sky finder**: choose the Moon or the Milky Way and hold up the phone; arrows at the screen edges and "Turn right 40° · Tilt up 15°" directions guide you to it, now, at moonrise or at the core's best time tonight
 
 **Widgets and alerts**
 - Two home screen widgets: Moon phase, and Night sky (next full moon, next visible eclipse, tonight's Milky Way, tonight's score)

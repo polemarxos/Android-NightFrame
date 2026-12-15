@@ -50,7 +50,7 @@ object Widgets {
         val now = System.currentTimeMillis()
         val m = MoonCalc.now(now, place)
         val full = MoonCalc.phases(now, 40, zone).firstOrNull { it.quarter == Quarter.Full }
-        val day = DateTimeFormatter.ofPattern("EEE d MMM", Locale.getDefault())
+        val day = DateTimeFormatter.ofPattern("EEE d MMM", Locale.ENGLISH)
         fun d(ms: Long) = Instant.ofEpochMilli(ms).atZone(zone).format(day)
         fun inDays(ms: Long): String {
             val days = java.time.temporal.ChronoUnit.DAYS.between(LocalDate.now(zone), Instant.ofEpochMilli(ms).atZone(zone).toLocalDate())
@@ -83,7 +83,7 @@ object Widgets {
         val r = px / 2f * 0.92f
         val cx = px / 2f; val cy = px / 2f
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        paint.color = 0xFF2A3045.toInt(); c.drawCircle(cx, cy, r, paint)
+        paint.color = 0xFF4A5068.toInt(); c.drawCircle(cx, cy, r, paint)
         val a = Math.toRadians(((phaseAngle % 360) + 360) % 360)
         val k = cos(a).toFloat()
         val right = (a < Math.PI) != south
@@ -99,6 +99,8 @@ object Widgets {
         }
         path.close()
         paint.color = 0xFFEDEAE0.toInt(); c.drawPath(path, paint)
+        paint.style = Paint.Style.STROKE; paint.strokeWidth = maxOf(1f, r * 0.05f); paint.color = 0xFF8A90A6.toInt()
+        c.drawCircle(cx, cy, r, paint)
         return bmp
     }
 

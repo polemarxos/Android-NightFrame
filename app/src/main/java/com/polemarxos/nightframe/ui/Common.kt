@@ -1,6 +1,7 @@
 package com.polemarxos.nightframe.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.material.icons.filled.Explore
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -51,6 +52,8 @@ val Good = Color(0xFF4ADE80)
 val Fair = Color(0xFFFACC15)
 val Bad = Color(0xFFF87171)
 val NightBg = Color(0xFF070B18)
+val MoonShadow = Color(0xFF4A5068)
+val MoonRim = Color(0xFF8A90A6)
 
 val AppColors = darkColorScheme(
     primary = Violet,
@@ -111,6 +114,16 @@ fun SwitchRow(label: String, hint: String?, checked: Boolean, enabled: Boolean =
     }
 }
 
+/** Opens the sky finder (camera + arrows) for the Moon or the Milky Way. */
+@Composable
+fun FindButton(text: String, onClick: () -> Unit) {
+    androidx.compose.material3.FilledTonalButton(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+        androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.Explore, null, Modifier.size(18.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(text)
+    }
+}
+
 @Composable
 fun Hint(text: String) = Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
@@ -150,7 +163,8 @@ object Fmt {
     /** Fixed "now" for screenshots; null = the real time. */
     var fixedNow: Long? = null
     fun now(): Long = fixedNow ?: System.currentTimeMillis()
-    private fun f(p: String) = DateTimeFormatter.ofPattern(p, Locale.getDefault())
+    // The app is in English: dates too, whatever the phone's language
+    private fun f(p: String) = DateTimeFormatter.ofPattern(p, Locale.ENGLISH)
     fun time(ms: Long?): String = ms?.let { Instant.ofEpochMilli(it).atZone(zone).format(f("HH:mm")) } ?: "—"
     fun day(ms: Long): String = Instant.ofEpochMilli(ms).atZone(zone).format(f("EEE d MMM"))
     fun dayYear(ms: Long): String = Instant.ofEpochMilli(ms).atZone(zone).format(f("EEE d MMM yyyy"))
@@ -180,7 +194,8 @@ object Fmt {
  * Draws the Moon as lit by the Sun: [phaseAngle] 0 new, 90 first quarter (right half lit in the north), 180 full.
  * [south] mirrors it for the southern hemisphere.
  */
-fun DrawScope.moon(center: Offset, r: Float, phaseAngle: Double, south: Boolean = false, lit: Color = MoonWhite, dark: Color = Color(0xFF232838)) {
+fun DrawScope.moon(center: Offset, r: Float, phaseAngle: Double, south: Boolean = false, lit: Color = MoonWhite, dark: Color = MoonShadow) {
+    // The shadowed part is drawn clearly lighter than the background, with a rim, so the shape of the phase always shows
     drawCircle(dark, r, center)
     val a = Math.toRadians(((phaseAngle % 360) + 360) % 360)
     val k = cos(a).toFloat() // +1 new, -1 full
@@ -203,6 +218,7 @@ fun DrawScope.moon(center: Offset, r: Float, phaseAngle: Double, south: Boolean 
     }
     path.close()
     drawPath(path, lit)
+    drawCircle(MoonRim, r, center, style = androidx.compose.ui.graphics.drawscope.Stroke(maxOf(1f, r * 0.05f)))
 }
 
 @Composable

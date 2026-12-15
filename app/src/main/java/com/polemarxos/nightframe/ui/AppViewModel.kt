@@ -50,6 +50,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var tab by mutableStateOf(Tab.Tonight)
     var showSettings by mutableStateOf(false)
     var showAr by mutableStateOf(false)
+    /** What the sky finder looks for. */
+    var arTarget by mutableStateOf(FindTarget.Moon)
+    /** Screenshots: where the phone points in the finder (azimuth, pitch). */
+    var previewPose = 0.0 to 0.0
+
+    fun openFinder(t: FindTarget) { arTarget = t; showAr = true }
 
     var place by mutableStateOf(prefs.place); private set
     var locating by mutableStateOf(false); private set
