@@ -1,5 +1,8 @@
 # Changes
 
+## 1.5.0
+- Full moon & eclipse widget can now be much smaller: a one-row 4×1 size (both dates side by side) and a tiny 2×1 size (two pictures with days left)
+- Eclipses & events widget: events are now sorted by date, soonest first
 ## 1.4.0
 - New widget "Full moon & eclipse": the next full moon and the next solar eclipse, whether you can see it from where you are (and when the next one you can see is)
 - Eclipses & events widget: pictures of how each event will look instead of names, and a new compact strip size (four pictures with dates)

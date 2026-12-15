@@ -42,6 +42,8 @@ import kotlin.math.sqrt
 /** One upcoming event for the widgets: title, a detail line, its date and how far off it is. */
 data class WEvent(
     val title: String, val detail: String, val date: String, val countdown: String, val color: Int,
+    /** When it happens (for sorting). */
+    val ms: Long,
     /** The picture and how much is covered (eclipses). */
     val art: com.polemarxos.nightframe.art.ArtKind, val cover: Double = 0.6,
     /** Short text for the compact rows: how it looks from here. */
@@ -124,7 +126,7 @@ object Widgets {
                 e.visibility == com.polemarxos.nightframe.astro.Visibility.Full -> tr("Visible here")
                 else -> tr("Partly visible here")
             }
-            return WEvent(e.title, e.localSummary, dy(e.peak), inDays(e.peak), if (e.solar) GOLD else if (e.bloodMoon) RED else MOON,
+            return WEvent(e.title, e.localSummary, dy(e.peak), inDays(e.peak), if (e.solar) GOLD else if (e.bloodMoon) RED else MOON, e.peak,
                 com.polemarxos.nightframe.art.Art.kindOf(e), com.polemarxos.nightframe.art.Art.coverOf(e), short,
                 if (here) tr("max {0}", t(e.localPeak)) else "")
         }
@@ -150,9 +152,9 @@ object Widgets {
             },
             ecl.firstOrNull { it.solar }?.let(::eclEvent),
             ecl.firstOrNull { !it.solar }?.let(::eclEvent),
-            shower?.let { WEvent(it.shower.name, tr("about {0} per hour", it.expected) + " · " + it.rating, d(it.peak), inDays(it.peak), TEAL,
+            shower?.let { WEvent(it.shower.name, tr("about {0} per hour", it.expected) + " · " + it.rating, d(it.peak), inDays(it.peak), TEAL, it.peak,
                 com.polemarxos.nightframe.art.ArtKind.Meteors, short = "${it.shower.name} · ~${it.expected}/${tr("h")}") },
-            full?.let { WEvent(it.title, tr("{0}% lit now", m.percent), d(it.ms), inDays(it.ms), MOON, com.polemarxos.nightframe.art.ArtKind.FullMoon,
+            full?.let { WEvent(it.title, tr("{0}% lit now", m.percent), d(it.ms), inDays(it.ms), MOON, it.ms, com.polemarxos.nightframe.art.ArtKind.FullMoon,
                 short = if (it.supermoon) tr("Supermoon") else tr(it.name ?: "Full moon"), extra = tr("Rises {0}", t(MoonCalc.events(place, it.ms - 20 * 3_600_000L, it.ms + 20 * 3_600_000L).firstOrNull { e -> e.rise }?.ms))) },
             ecl.firstOrNull { it.solar && it.visibility != com.polemarxos.nightframe.astro.Visibility.None }?.let(::eclEvent),
         )
@@ -297,7 +299,8 @@ object Widgets {
         setOnClickPendingIntent(R.id.w_root, open(ctx, "Events", 33))
     }
 
-    private fun eventList(d: WidgetData) = listOfNotNull(d.solar, d.lunar, d.full, d.shower)
+    /** Soonest first. */
+    private fun eventList(d: WidgetData) = listOfNotNull(d.solar, d.lunar, d.full, d.shower).sortedBy { it.ms }
 
     /** Pictures instead of names: how each event will look, with what it means here and the date. */
     fun events(ctx: Context, d: WidgetData?, rows: Int) = RemoteViews(ctx.packageName, R.layout.widget_events).apply {
@@ -373,6 +376,27 @@ object Widgets {
         setOnClickPendingIntent(R.id.w_root, open(ctx, "Events", 34))
     }
 
+    /** One row: the full moon and the solar eclipse side by side. */
+    fun nextCompact(ctx: Context, d: WidgetData?) = RemoteViews(ctx.packageName, R.layout.widget_next_compact).apply {
+        if (d == null) { noData(R.id.c1_short); setOnClickPendingIntent(R.id.w_root, open(ctx, "Events", 34)); return@apply }
+        fun put(e: WEvent?, img: Int, date: Int, inId: Int, short: Int, empty: String) {
+            if (e == null) { setTextViewText(date, "—"); setTextViewText(short, empty); return }
+            setImageViewBitmap(img, art(e, 128))
+            setTextViewText(date, e.date); setTextViewText(inId, e.countdown); setTextViewText(short, e.short)
+        }
+        put(d.full, R.id.c1_img, R.id.c1_date, R.id.c1_in, R.id.c1_short, "")
+        put(d.solar, R.id.c2_img, R.id.c2_date, R.id.c2_in, R.id.c2_short, tr("None in the next 12 years"))
+        setOnClickPendingIntent(R.id.w_root, open(ctx, "Events", 34))
+    }
+
+    /** Smallest size (2×1): just the two pictures with how many days are left. */
+    fun nextMini(ctx: Context, d: WidgetData?) = RemoteViews(ctx.packageName, R.layout.widget_next_mini).apply {
+        if (d == null) { noData(R.id.m1_in); setOnClickPendingIntent(R.id.w_root, open(ctx, "Events", 34)); return@apply }
+        d.full?.let { setImageViewBitmap(R.id.m1_img, art(it, 96)); setTextViewText(R.id.m1_in, it.countdown) }
+        d.solar?.let { setImageViewBitmap(R.id.m2_img, art(it, 96)); setTextViewText(R.id.m2_in, it.countdown) }
+        setOnClickPendingIntent(R.id.w_root, open(ctx, "Events", 34))
+    }
+
     enum class Kind { Moon, Tonight, Events, Next }
 
     /** The layout for a size in dp. */
@@ -380,7 +404,7 @@ object Widgets {
         Kind.Moon -> when { w < 100 || h < 100 -> moonSmall(ctx, d); w >= 200 && h < 170 -> moonWide(ctx, d); else -> moonSquare(ctx, d) }
         Kind.Tonight -> if (w < 200) tonightSmall(ctx, d) else tonight(ctx, d, when { h >= 230 -> 7; h >= 170 -> 5; else -> 4 })
         Kind.Events -> when { w < 200 -> eventsSmall(ctx, d); h < 120 -> eventsStrip(ctx, d); else -> events(ctx, d, when { h >= 230 -> 4; h >= 170 -> 3; else -> 2 }) }
-        Kind.Next -> next(ctx, d, wide = w >= 250 && h < 150)
+        Kind.Next -> when { h < 100 && w < 250 -> nextMini(ctx, d); h < 100 -> nextCompact(ctx, d); else -> next(ctx, d, wide = w >= 250 && h < 150) }
     }
 
     /** Every size the launcher may show (Android 12+), else the current one. */
@@ -390,7 +414,7 @@ object Widgets {
                 Kind.Moon -> listOf(SizeF(50f, 50f), SizeF(100f, 100f), SizeF(200f, 80f), SizeF(200f, 170f))
                 Kind.Tonight -> listOf(SizeF(100f, 100f), SizeF(200f, 100f), SizeF(200f, 170f), SizeF(200f, 230f))
                 Kind.Events -> listOf(SizeF(100f, 100f), SizeF(200f, 60f), SizeF(200f, 120f), SizeF(200f, 170f), SizeF(200f, 230f))
-                Kind.Next -> listOf(SizeF(100f, 100f), SizeF(250f, 60f), SizeF(250f, 150f))
+                Kind.Next -> listOf(SizeF(100f, 40f), SizeF(250f, 40f), SizeF(100f, 100f), SizeF(250f, 100f), SizeF(250f, 150f))
             }
             return RemoteViews(sizes.associateWith { pick(ctx, kind, d, it.width, it.height) })
         }

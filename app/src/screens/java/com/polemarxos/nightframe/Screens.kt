@@ -129,7 +129,7 @@ class Screens {
             val tag = if (greek) "el" else "en"
             for ((k, w, h) in listOf(Triple(K.Moon, 60, 60), Triple(K.Moon, 150, 150), Triple(K.Moon, 300, 120), Triple(K.Tonight, 150, 150),
                     Triple(K.Tonight, 330, 160), Triple(K.Tonight, 330, 250), Triple(K.Events, 150, 150), Triple(K.Events, 330, 90), Triple(K.Events, 330, 160), Triple(K.Events, 330, 250),
-                    Triple(K.Next, 170, 170), Triple(K.Next, 330, 110))) {
+                    Triple(K.Next, 170, 170), Triple(K.Next, 330, 110), Triple(K.Next, 330, 70), Triple(K.Next, 200, 70), Triple(K.Next, 120, 60))) {
                 render(ctx, W.pick(ctx, k, d, w.toFloat(), h.toFloat()), w, h, "build/layout/widget_${k.name.lowercase()}_${w}x${h}_$tag.png")
             }
             // Picker previews
@@ -137,7 +137,7 @@ class Screens {
             render(ctx, W.pick(ctx, K.Moon, d, 170f, 170f), 170, 170, "$dir/widget_preview_moon.png", 0)
             render(ctx, W.pick(ctx, K.Tonight, d, 330f, 175f), 330, 175, "$dir/widget_preview_tonight.png", 0)
             render(ctx, W.pick(ctx, K.Events, d, 330f, 175f), 330, 175, "$dir/widget_preview_events.png", 0)
-            render(ctx, W.pick(ctx, K.Next, d, 170f, 170f), 170, 170, "$dir/widget_preview_next.png", 0)
+            render(ctx, W.pick(ctx, K.Next, d, 330f, 70f), 330, 70, "$dir/widget_preview_next.png", 0)
         }
         com.polemarxos.nightframe.i18n.Lang.greek = false
     }
