@@ -176,7 +176,7 @@ class Screens {
                 render(ctx, W.pick(ctx, k, d, w.toFloat(), h.toFloat(), st), w, h, "build/layout/style_${name}_${k.name.lowercase()}_$tag.png", 0xFF5E8597.toInt())
             // Pictures only at the sizes people use it: tall, narrow and the user's 2x2
             val p = WStyle(opacity = 60, hide = setOf("title", "names"))
-            for ((w, h) in listOf(330 to 250, 170 to 250, 170 to 170, 130 to 170, 330 to 140))
+            for ((w, h) in listOf(330 to 250, 170 to 250, 170 to 170, 130 to 170, 330 to 140, 110 to 230, 110 to 145, 140 to 230))
                 render(ctx, W.pick(ctx, K.Events, d, w.toFloat(), h.toFloat(), p), w, h, "build/layout/pics_${w}x${h}_$tag.png", 0xFF5E8597.toInt())
             render(ctx, W.pick(ctx, K.Events, d, 250f, 250f, WStyle()), 250, 250, "build/layout/pics_before_$tag.png", 0xFF5E8597.toInt())
         }

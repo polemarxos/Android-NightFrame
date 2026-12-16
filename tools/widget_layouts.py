@@ -15,7 +15,7 @@ SCALES = {'': 1.0, '_sm': 0.85, '_lg': 1.2}
 ROLE = {'#FFFFFFFF': 'P', '#FFEDEAE0': 'P', '#B3C9CEE0': 'S', '#FFC4A8FF': 'A', '#FFFFC266': 'A'}
 KEEP = {'t_score', 't_badge'}            # score colours mean something: never recoloured
 MINI = {'m1_in', 'm2_in'}                # shows the countdown or the date
-COUNT = re.compile(r'^(c\d_in|n\d_in|e_i\d|s_i\d|w_next_in)$')
+COUNT = re.compile(r'^(c\d_in|n\d_in|e_i\d|s_i\d|q_i\d|w_next_in)$')
 
 def scale(xml, f):
     if f == 1.0: return xml

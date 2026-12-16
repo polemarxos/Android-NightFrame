@@ -344,10 +344,16 @@ object Widgets {
 
     // ---------------- Eclipses & events ----------------
     /** How the event will look; on the light background it sits on a dark disc so that white meteors and moons show. */
-    private fun art(e: WEvent, px: Int, st: WStyle = WStyle()) = com.polemarxos.nightframe.art.Art.bitmap(px) { c, sz ->
-        if (st.bg == LIGHT_BG) c.drawCircle(sz / 2f, sz / 2f, sz / 2f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF1B2036.toInt() })
-        com.polemarxos.nightframe.art.Art.draw(c, sz, e.art, e.cover)
+    private fun art(e: WEvent, px: Int, st: WStyle = WStyle()) = synchronized(artCache) {
+        // The same picture is reused by every size of a widget, so it is sent to the launcher only once
+        artCache.getOrPut(listOf(e.art, e.cover, px, st.bg == LIGHT_BG)) {
+            com.polemarxos.nightframe.art.Art.bitmap(px) { c, sz ->
+                if (st.bg == LIGHT_BG) c.drawCircle(sz / 2f, sz / 2f, sz / 2f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF1B2036.toInt() })
+                com.polemarxos.nightframe.art.Art.draw(c, sz, e.art, e.cover)
+            }
+        }
     }
+    private val artCache = HashMap<List<Any>, android.graphics.Bitmap>()
 
     /** The next solar eclipse, big picture. */
     fun eventsSmall(ctx: Context, d: WidgetData?, st: WStyle = WStyle(), wid: Int = 0) = rv(ctx, st, R.layout.widget_events_small).apply {
@@ -406,6 +412,27 @@ object Widgets {
         }
         setOnClickPendingIntent(R.id.w_root, open(ctx, st, wid, "Events"))
     }
+
+    /** Pictures only, for widths under 150 dp: small pictures, the date without the weekday and days left, shrinking to fit. */
+    fun eventsNarrow(ctx: Context, d: WidgetData?, rows: Int, st: WStyle = WStyle(), wid: Int = 0) = rv(ctx, st, R.layout.widget_events_narrow).apply {
+        setTextViewText(R.id.q_title, tr("ECLIPSES & EVENTS"))
+        if (!st.shows("title")) setViewVisibility(R.id.q_title, View.GONE)
+        val ids = listOf(
+            intArrayOf(R.id.q_r1, R.id.q_img1, R.id.q_d1, R.id.q_i1), intArrayOf(R.id.q_r2, R.id.q_img2, R.id.q_d2, R.id.q_i2),
+            intArrayOf(R.id.q_r3, R.id.q_img3, R.id.q_d3, R.id.q_i3), intArrayOf(R.id.q_r4, R.id.q_img4, R.id.q_d4, R.id.q_i4),
+        )
+        val list = d?.let { eventList(it, st) }.orEmpty()
+        ids.forEachIndexed { i, id ->
+            val e = list.getOrNull(i)
+            if (e == null || i >= rows) { if (i == 0 && d == null) noData(id[2]) else setViewVisibility(id[0], View.GONE); return@forEachIndexed }
+            setImageViewBitmap(id[1], art(e, 96, st))
+            setTextViewText(id[2], noWeekday(e.date)); setTextViewText(id[3], e.countdown)
+        }
+        setOnClickPendingIntent(R.id.w_root, open(ctx, st, wid, "Events"))
+    }
+
+    /** "Tue 22 Dec" → "22 Dec" (also Greek); other texts unchanged. */
+    fun noWeekday(s: String) = s.replace(Regex("^\\p{L}+\\.?\\s+(?=\\d)"), "")
 
     /** The smallest wide size: four pictures side by side with their dates. */
     fun eventsStrip(ctx: Context, d: WidgetData?, st: WStyle = WStyle(), wid: Int = 0) = rv(ctx, st, R.layout.widget_events_strip).apply {
@@ -489,8 +516,10 @@ object Widgets {
                 // Pictures only fits a narrow widget; without the title more rows fit
                 val narrow = if (st.shows("names")) 200 else 110
                 val t = if (st.shows("title")) 0 else 25
+                val rows = when { h >= 230 - t -> 4; h >= 170 - t -> 3; else -> 2 }
                 when { w < narrow -> eventsSmall(ctx, d, st, wid); h < 120 -> eventsStrip(ctx, d, st, wid)
-                    else -> events(ctx, d, when { h >= 230 - t -> 4; h >= 170 - t -> 3; else -> 2 }, st, wid) }
+                    !st.shows("names") && w < 150 -> eventsNarrow(ctx, d, rows, st, wid)
+                    else -> events(ctx, d, rows, st, wid) }
             }
             Kind.Next -> when { h < 100 && w < 250 -> nextMini(ctx, d, st, wid); h < 100 -> nextCompact(ctx, d, st, wid); else -> next(ctx, d, w >= 250 && h < 150, st, wid) }
         }
@@ -502,9 +531,12 @@ object Widgets {
             val sizes = when (kind) {
                 Kind.Moon -> listOf(SizeF(50f, 50f), SizeF(100f, 100f), SizeF(200f, 80f), SizeF(200f, 170f))
                 Kind.Tonight -> listOf(SizeF(100f, 100f), SizeF(200f, 100f), SizeF(200f, 170f), SizeF(200f, 230f))
-                Kind.Events -> listOf(SizeF(100f, 100f), SizeF(200f, 60f), SizeF(200f, 120f), SizeF(200f, 170f), SizeF(200f, 230f))
+                // Narrow widths too: the pictures-only list fits from 110 dp; heights match the row steps with and without the title
+                Kind.Events -> listOf(SizeF(100f, 100f), SizeF(200f, 60f)) +
+                    listOf(110f, 200f).flatMap { w -> listOf(120f, 145f, 170f, 205f, 230f).map { SizeF(w, it) } }
                 Kind.Next -> listOf(SizeF(100f, 40f), SizeF(250f, 40f), SizeF(100f, 100f), SizeF(250f, 100f), SizeF(250f, 150f))
             }
+            synchronized(artCache) { if (artCache.size > 64) artCache.clear() }
             return RemoteViews(sizes.associateWith { pick(ctx, kind, d, it.width, it.height, st, wid) })
         }
         val w = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)?.takeIf { it > 0 }?.toFloat() ?: 250f
