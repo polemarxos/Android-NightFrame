@@ -9,6 +9,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -94,7 +95,27 @@ fun SettingsScreen(vm: AppViewModel) {
             }
         }
         Section(tr("Home screen widgets")) {
-            Hint(tr("Long-press your home screen → Widgets → NightFrame. Choose the Moon phase, Tonight's sky or Eclipses & events, and resize them to the size you like."))
+            val placed = remember(v) {
+                runCatching {
+                    val mgr = android.appwidget.AppWidgetManager.getInstance(ctx)
+                    com.polemarxos.nightframe.widget.Widgets.providers.flatMap { (kind, cls) ->
+                        mgr.getAppWidgetIds(android.content.ComponentName(ctx, cls)).map { kind to it }
+                    }
+                }.getOrDefault(emptyList())
+            }
+            Hint(tr("Long-press your home screen → Widgets → NightFrame. Choose the Moon phase, Tonight's sky, Eclipses & events or Full moon & eclipse, and resize them to the size you like."))
+            if (placed.isNotEmpty()) Hint(tr("Change the colours, transparency and content of each widget:"))
+            val counts = HashMap<com.polemarxos.nightframe.widget.Widgets.Kind, Int>()
+            placed.forEach { (kind, id) ->
+                val n = counts.merge(kind, 1, Int::plus) ?: 1
+                Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Text(WidgetPreview.name(kind) + if (placed.count { it.first == kind } > 1) " $n" else "", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                    OutlinedButton(onClick = {
+                        ctx.startActivity(android.content.Intent(ctx, WidgetConfigActivity::class.java)
+                            .putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, id))
+                    }) { Text(tr("Customise")) }
+                }
+            }
         }
         Section(tr("Language")) {
             @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class) androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

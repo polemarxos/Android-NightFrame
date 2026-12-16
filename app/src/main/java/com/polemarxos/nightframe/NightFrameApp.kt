@@ -9,5 +9,7 @@ class NightFrameApp : Application() {
     override fun onCreate() {
         super.onCreate()
         Lang.apply(Prefs(this).language)
+        // Keeps the widgets fresh at the chosen rate (also replaces the launcher's hourly update)
+        runCatching { com.polemarxos.nightframe.widget.WidgetStyles.scheduleRefresh(this) }
     }
 }

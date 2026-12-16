@@ -1,5 +1,9 @@
 # Changes
 
+## 1.6.0
+- Widget settings for every widget: background colour, opacity (0–100%), text colour, corners, text size, what it shows, date/countdown, its own location, what a tap opens
+- Widget refresh rate: 30 min, 1 h, 3 h or 6 h
+- Settings → Home screen widgets lists your widgets with a Customise button
 ## 1.5.0
 - Full moon & eclipse widget can now be much smaller: a one-row 4×1 size (both dates side by side) and a tiny 2×1 size (two pictures with days left)
 - Eclipses & events widget: events are now sorted by date, soonest first

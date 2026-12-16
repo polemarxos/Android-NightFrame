@@ -19,6 +19,7 @@ import android.view.View
 import android.widget.RemoteViews
 import com.polemarxos.nightframe.R
 import com.polemarxos.nightframe.astro.Eclipse
+import com.polemarxos.nightframe.astro.Place
 import com.polemarxos.nightframe.astro.Eclipses
 import com.polemarxos.nightframe.astro.MilkyWay
 import com.polemarxos.nightframe.astro.MoonCalc
@@ -88,8 +89,8 @@ object Widgets {
 
     fun scoreColor(s: Int) = when { s >= 60 -> GREEN; s >= 40 -> YELLOW; else -> RED }
 
-    fun data(ctx: Context, now: Long = System.currentTimeMillis()): WidgetData? {
-        val place = Prefs(ctx).place ?: return null
+    fun data(ctx: Context, at: Place? = Prefs(ctx).place, now: Long = System.currentTimeMillis()): WidgetData? {
+        val place = at ?: return null
         val zone = ZoneId.systemDefault()
         val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
         val day = DateTimeFormatter.ofPattern("EEE d MMM", Lang.locale)
@@ -193,22 +194,77 @@ object Widgets {
         return bmp
     }
 
-    private fun open(ctx: Context, tab: String, code: Int) = PendingIntent.getActivity(ctx, code,
-        Intent(ctx, MainActivity::class.java).putExtra(MainActivity.EXTRA_TAB, tab).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+    /** Opens the app on the widget's page, or the one chosen in its settings. */
+    private fun open(ctx: Context, st: WStyle, wid: Int, tab: String) = PendingIntent.getActivity(ctx, 1000 + wid,
+        Intent(ctx, MainActivity::class.java).putExtra(MainActivity.EXTRA_TAB, st.tap.ifEmpty { tab }).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+
+    private val GRAD = intArrayOf(R.drawable.widget_bg, R.drawable.widget_bg_r12, R.drawable.widget_bg_r0)
+    private val SOLID = intArrayOf(R.drawable.widget_solid, R.drawable.widget_solid_r12, R.drawable.widget_solid_r0)
+    private const val LIGHT_BG = 7
+
+    /** The layout in the chosen text size, with the chosen background and text colours. */
+    private fun rv(ctx: Context, st: WStyle, layout: Int) = RemoteViews(ctx.packageName, WidgetRes.layout(layout, st.size)).apply {
+        val c = st.corners.coerceIn(0, 2)
+        val bg = WStyle.BACKGROUNDS.getOrElse(st.bg) { 0 }
+        if (bg == 0) setImageViewResource(R.id.w_bg, GRAD[c])
+        else {
+            setImageViewResource(R.id.w_bg, SOLID[c])
+            val color = if (st.bg == WStyle.BG_SYSTEM) (if (Build.VERSION.SDK_INT >= 31) ctx.getColor(android.R.color.system_neutral1_900) else 0xFF121636.toInt()) else bg
+            setInt(R.id.w_bg, "setColorFilter", color)
+        }
+        setInt(R.id.w_bg, "setImageAlpha", st.opacity.coerceIn(0, 100) * 255 / 100)
+        textColors(ctx, st)?.let { (p, g, a) ->
+            for (id in WidgetRes.primary) setTextColor(id, p)
+            for (id in WidgetRes.secondary) setTextColor(id, g)
+            for (id in WidgetRes.accent) setTextColor(id, a)
+        }
+        if (st.dates != 0) for (id in WidgetRes.countdown) setViewVisibility(id, View.GONE)
+    }
+
+    /** Main, grey and accent text colours; null keeps the designed colours. */
+    fun textColors(ctx: Context, st: WStyle): Triple<Int, Int, Int>? {
+        val t = when {
+            // Light background: the designed white text would not show
+            st.text == WStyle.TEXT_CLASSIC && st.bg == LIGHT_BG -> 4
+            else -> st.text
+        }
+        return when (t) {
+            WStyle.TEXT_CLASSIC -> null
+            WStyle.TEXT_SYSTEM -> if (Build.VERSION.SDK_INT >= 31) Triple(ctx.getColor(android.R.color.system_accent1_50),
+                ctx.getColor(android.R.color.system_accent2_200), ctx.getColor(android.R.color.system_accent1_200)) else null
+            else -> WStyle.TEXTS[t].let { Triple(it[0], it[1], it[2]) }
+        }
+    }
+
+    /** Colours that only apply with the designed (Classic) text colours. */
+    private fun RemoteViews.tint(ctx: Context, st: WStyle, id: Int, color: Int) { if (textColors(ctx, st) == null) setTextColor(id, color) }
+
+    private fun j(vararg parts: String) = parts.filter { it.isNotEmpty() }.joinToString(" · ").ifEmpty { "—" }
+
+    /** Date and countdown as chosen: both, the date only, or the countdown only. */
+    fun styled(d: WidgetData, st: WStyle): WidgetData {
+        if (st.dates == 0) return d
+        fun e(x: WEvent?) = x?.let { if (st.dates == 1) it.copy(countdown = "") else it.copy(date = it.countdown, countdown = "") }
+        return d.copy(solar = e(d.solar), lunar = e(d.lunar), shower = e(d.shower), full = e(d.full), solarHere = e(d.solarHere),
+            fullDate = if (st.dates == 1) d.fullDate else d.fullIn, fullIn = "")
+    }
+
+    /** What each widget can show or hide: key and English label. */
+    fun items(kind: Kind) = WStyle.items(kind)
 
     private fun RemoteViews.noData(textId: Int) = setTextViewText(textId, tr("Open NightFrame to set your location"))
 
     // ---------------- Moon phase ----------------
-    fun moonSmall(ctx: Context, d: WidgetData?) = RemoteViews(ctx.packageName, R.layout.widget_moon_small).apply {
+    fun moonSmall(ctx: Context, d: WidgetData?, st: WStyle = WStyle(), wid: Int = 0) = rv(ctx, st, R.layout.widget_moon_small).apply {
         if (d == null) noData(R.id.w_pct) else {
             setImageViewBitmap(R.id.w_moon, moonBitmap(240, d.phaseAngle, d.south))
             setTextViewText(R.id.w_pct, "${d.percent}%")
         }
-        setOnClickPendingIntent(R.id.w_root, open(ctx, "Moon", 31))
+        setOnClickPendingIntent(R.id.w_root, open(ctx, st, wid, "Moon"))
     }
 
-    fun moonSquare(ctx: Context, d: WidgetData?) = RemoteViews(ctx.packageName, R.layout.widget_moon).apply {
+    fun moonSquare(ctx: Context, d: WidgetData?, st: WStyle = WStyle(), wid: Int = 0) = rv(ctx, st, R.layout.widget_moon).apply {
         if (d == null) noData(R.id.w_phase) else {
             setImageViewBitmap(R.id.w_moon, moonBitmap(320, d.phaseAngle, d.south))
             setTextViewText(R.id.w_phase, d.phaseName)
@@ -216,11 +272,12 @@ object Widgets {
             setTextViewText(R.id.w_next_label, d.fullLabel)
             setTextViewText(R.id.w_next_date, d.fullDate)
             setTextViewText(R.id.w_next_in, d.fullIn)
+            if (!st.shows("full")) for (v in intArrayOf(R.id.w_next_label, R.id.w_next_date, R.id.w_next_in)) setViewVisibility(v, View.GONE)
         }
-        setOnClickPendingIntent(R.id.w_root, open(ctx, "Moon", 31))
+        setOnClickPendingIntent(R.id.w_root, open(ctx, st, wid, "Moon"))
     }
 
-    fun moonWide(ctx: Context, d: WidgetData?) = RemoteViews(ctx.packageName, R.layout.widget_moon_wide).apply {
+    fun moonWide(ctx: Context, d: WidgetData?, st: WStyle = WStyle(), wid: Int = 0) = rv(ctx, st, R.layout.widget_moon_wide).apply {
         if (d == null) noData(R.id.w_phase) else {
             setImageViewBitmap(R.id.w_moon, moonBitmap(320, d.phaseAngle, d.south))
             setTextViewText(R.id.w_phase, d.phaseName)
@@ -229,12 +286,14 @@ object Widgets {
             setTextViewText(R.id.w_next_label, d.fullLabel)
             setTextViewText(R.id.w_next_date, d.fullDate)
             setTextViewText(R.id.w_next_in, d.fullIn)
+            if (!st.shows("full")) for (v in intArrayOf(R.id.w_next_label, R.id.w_next_date, R.id.w_next_in)) setViewVisibility(v, View.GONE)
+            if (!st.shows("rise")) setViewVisibility(R.id.w_rise, View.GONE)
         }
-        setOnClickPendingIntent(R.id.w_root, open(ctx, "Moon", 31))
+        setOnClickPendingIntent(R.id.w_root, open(ctx, st, wid, "Moon"))
     }
 
     // ---------------- Tonight's sky ----------------
-    fun tonightSmall(ctx: Context, d: WidgetData?) = RemoteViews(ctx.packageName, R.layout.widget_tonight_small).apply {
+    fun tonightSmall(ctx: Context, d: WidgetData?, st: WStyle = WStyle(), wid: Int = 0) = rv(ctx, st, R.layout.widget_tonight_small).apply {
         setTextViewText(R.id.t_title, tr("TONIGHT"))
         if (d == null) noData(R.id.t_label) else {
             setTextViewText(R.id.t_score, d.score?.toString() ?: "—")
@@ -243,12 +302,13 @@ object Widgets {
             setTextViewText(R.id.t_sub, d.scoreSub)
             setImageViewBitmap(R.id.t_moon, moonBitmap(96, d.phaseAngle, d.south))
             setTextViewText(R.id.t_mw, d.milkyWayShort)
+            if (!st.shows("milky")) setViewVisibility(R.id.t_mw, View.GONE)
         }
-        setOnClickPendingIntent(R.id.w_root, open(ctx, "Tonight", 32))
+        setOnClickPendingIntent(R.id.w_root, open(ctx, st, wid, "Tonight"))
     }
 
     /** [rows]: 4 for the normal size, up to 7 when the widget is taller. */
-    fun tonight(ctx: Context, d: WidgetData?, rows: Int) = RemoteViews(ctx.packageName, R.layout.widget_tonight).apply {
+    fun tonight(ctx: Context, d: WidgetData?, rows: Int, st: WStyle = WStyle(), wid: Int = 0) = rv(ctx, st, R.layout.widget_tonight).apply {
         setTextViewText(R.id.t_title, tr("TONIGHT'S SKY"))
         val l = intArrayOf(R.id.t_l1, R.id.t_l2, R.id.t_l3, R.id.t_l4, R.id.t_l5, R.id.t_l6, R.id.t_l7)
         val v = intArrayOf(R.id.t_v1, R.id.t_v2, R.id.t_v3, R.id.t_v4, R.id.t_v5, R.id.t_v6, R.id.t_v7)
@@ -263,47 +323,57 @@ object Widgets {
                 setTextColor(R.id.t_badge, scoreColor(d.score))
             } else setViewVisibility(R.id.t_badge, View.GONE)
             val items = listOf(
-                tr("Sunset") to d.sunset,
-                tr("Golden hour") to d.golden,
-                tr("Milky Way") to d.milkyWay,
-                "${d.phaseName} · ${d.percent}%" to d.moonRiseSet.ifEmpty { "—" },
-                d.fullLabel to "${d.fullDate} · ${d.fullIn}",
-                tr("Solar eclipse") to (d.solar?.let { "${it.date} · ${it.countdown}" } ?: "—"),
-                tr("Lunar eclipse") to (d.lunar?.let { "${it.date} · ${it.countdown}" } ?: "—"),
-            )
-            items.forEachIndexed { i, (label, value) ->
-                setTextViewText(l[i], label); setTextViewText(v[i], value)
-                setViewVisibility(r[i], if (i < rows) View.VISIBLE else View.GONE)
+                Triple("sunset", tr("Sunset"), d.sunset),
+                Triple("golden", tr("Golden hour"), d.golden),
+                Triple("milky", tr("Milky Way"), d.milkyWay),
+                Triple("moon", "${d.phaseName} · ${d.percent}%", d.moonRiseSet.ifEmpty { "—" }),
+                Triple("full", d.fullLabel, j(d.fullDate, d.fullIn)),
+                Triple("solar", tr("Solar eclipse"), d.solar?.let { j(it.date, it.countdown) } ?: "—"),
+                Triple("lunar", tr("Lunar eclipse"), d.lunar?.let { j(it.date, it.countdown) } ?: "—"),
+            ).filter { st.shows(it.first) }
+            for (i in 0 until 7) {
+                val it = items.getOrNull(i)
+                if (it == null || i >= rows) { setViewVisibility(r[i], View.GONE); continue }
+                setViewVisibility(r[i], View.VISIBLE)
+                setTextViewText(l[i], it.second); setTextViewText(v[i], it.third)
+                when (it.first) { "golden" -> tint(ctx, st, v[i], GOLD); "milky" -> tint(ctx, st, v[i], VIOLET) }
             }
-            setTextColor(v[1], GOLD)
-            setTextColor(v[2], VIOLET)
         }
-        setOnClickPendingIntent(R.id.w_root, open(ctx, "Tonight", 32))
+        setOnClickPendingIntent(R.id.w_root, open(ctx, st, wid, "Tonight"))
     }
 
     // ---------------- Eclipses & events ----------------
-    private fun art(e: WEvent, px: Int) = com.polemarxos.nightframe.art.Art.bitmap(px) { c, sz -> com.polemarxos.nightframe.art.Art.draw(c, sz, e.art, e.cover) }
+    /** How the event will look; on the light background it sits on a dark disc so that white meteors and moons show. */
+    private fun art(e: WEvent, px: Int, st: WStyle = WStyle()) = com.polemarxos.nightframe.art.Art.bitmap(px) { c, sz ->
+        if (st.bg == LIGHT_BG) c.drawCircle(sz / 2f, sz / 2f, sz / 2f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF1B2036.toInt() })
+        com.polemarxos.nightframe.art.Art.draw(c, sz, e.art, e.cover)
+    }
 
     /** The next solar eclipse, big picture. */
-    fun eventsSmall(ctx: Context, d: WidgetData?) = RemoteViews(ctx.packageName, R.layout.widget_events_small).apply {
-        setTextViewText(R.id.e_title, tr("NEXT SOLAR ECLIPSE"))
-        val e = d?.solar
+    fun eventsSmall(ctx: Context, d: WidgetData?, st: WStyle = WStyle(), wid: Int = 0) = rv(ctx, st, R.layout.widget_events_small).apply {
+        // Solar eclipses switched off: the next event that is on
+        val solar = st.shows("solar")
+        setTextViewText(R.id.e_title, if (solar) tr("NEXT SOLAR ECLIPSE") else tr("NEXT EVENT"))
+        val e = if (solar) d?.solar else d?.let { eventList(it, st).firstOrNull() }
         when {
             d == null -> noData(R.id.e_s1)
             e == null -> setTextViewText(R.id.e_s1, tr("None in the next 12 years"))
             else -> {
-                setImageViewBitmap(R.id.e_img1, art(e, 240))
+                setImageViewBitmap(R.id.e_img1, art(e, 240, st))
                 setTextViewText(R.id.e_d1, e.date); setTextViewText(R.id.e_i1, e.countdown); setTextViewText(R.id.e_s1, e.short)
             }
         }
-        setOnClickPendingIntent(R.id.w_root, open(ctx, "Events", 33))
+        setOnClickPendingIntent(R.id.w_root, open(ctx, st, wid, "Events"))
     }
 
     /** Soonest first. */
-    private fun eventList(d: WidgetData) = listOfNotNull(d.solar, d.lunar, d.full, d.shower).sortedBy { it.ms }
+    private fun eventList(d: WidgetData, st: WStyle = WStyle()) = listOfNotNull(
+        d.solar?.takeIf { st.shows("solar") }, d.lunar?.takeIf { st.shows("lunar") },
+        d.full?.takeIf { st.shows("full") }, d.shower?.takeIf { st.shows("meteors") },
+    ).sortedBy { it.ms }
 
     /** Pictures instead of names: how each event will look, with what it means here and the date. */
-    fun events(ctx: Context, d: WidgetData?, rows: Int) = RemoteViews(ctx.packageName, R.layout.widget_events).apply {
+    fun events(ctx: Context, d: WidgetData?, rows: Int, st: WStyle = WStyle(), wid: Int = 0) = rv(ctx, st, R.layout.widget_events).apply {
         setTextViewText(R.id.e_title, tr("ECLIPSES & EVENTS"))
         val ids = listOf(
             intArrayOf(R.id.e_r1, R.id.e_img1, R.id.e_t1, R.id.e_d1, R.id.e_i1),
@@ -315,44 +385,44 @@ object Widgets {
             noData(R.id.e_t1)
             for (i in 1 until 4) setViewVisibility(ids[i][0], View.GONE)
         } else {
-            val list = eventList(d)
+            val list = eventList(d, st)
             ids.forEachIndexed { i, id ->
                 val e = list.getOrNull(i)
                 if (e == null || i >= rows) { setViewVisibility(id[0], View.GONE); return@forEachIndexed }
                 setViewVisibility(id[0], View.VISIBLE)
-                setImageViewBitmap(id[1], art(e, 144))
+                setImageViewBitmap(id[1], art(e, 144, st))
                 setTextViewText(id[2], listOf(e.short, if (e.art == com.polemarxos.nightframe.art.ArtKind.FullMoon) "" else e.extra).filter { it.isNotEmpty() }.joinToString(" · "))
-                setTextColor(id[2], e.color)
+                tint(ctx, st, id[2], e.color)
                 setTextViewText(id[3], e.date); setTextViewText(id[4], e.countdown)
             }
         }
-        setOnClickPendingIntent(R.id.w_root, open(ctx, "Events", 33))
+        setOnClickPendingIntent(R.id.w_root, open(ctx, st, wid, "Events"))
     }
 
     /** The smallest wide size: four pictures side by side with their dates. */
-    fun eventsStrip(ctx: Context, d: WidgetData?) = RemoteViews(ctx.packageName, R.layout.widget_events_strip).apply {
+    fun eventsStrip(ctx: Context, d: WidgetData?, st: WStyle = WStyle(), wid: Int = 0) = rv(ctx, st, R.layout.widget_events_strip).apply {
         val ids = listOf(
             intArrayOf(R.id.s_r1, R.id.s_img1, R.id.s_d1, R.id.s_i1), intArrayOf(R.id.s_r2, R.id.s_img2, R.id.s_d2, R.id.s_i2),
             intArrayOf(R.id.s_r3, R.id.s_img3, R.id.s_d3, R.id.s_i3), intArrayOf(R.id.s_r4, R.id.s_img4, R.id.s_d4, R.id.s_i4),
         )
-        val list = d?.let(::eventList).orEmpty()
+        val list = d?.let { eventList(it, st) }.orEmpty()
         ids.forEachIndexed { i, id ->
             val e = list.getOrNull(i)
             if (e == null) { if (i == 0 && d == null) noData(id[2]) else setViewVisibility(id[0], View.GONE); return@forEachIndexed }
-            setImageViewBitmap(id[1], art(e, 144))
+            setImageViewBitmap(id[1], art(e, 144, st))
             setTextViewText(id[2], e.date); setTextViewText(id[3], e.countdown)
         }
-        setOnClickPendingIntent(R.id.w_root, open(ctx, "Events", 33))
+        setOnClickPendingIntent(R.id.w_root, open(ctx, st, wid, "Events"))
     }
 
     // ---------------- Full moon & eclipse ----------------
-    private fun RemoteViews.block(prefix: String, label: String, e: WEvent?, empty: String, ctx: Context) {
+    private fun RemoteViews.block(prefix: String, label: String, e: WEvent?, empty: String, ctx: Context, st: WStyle) {
         val ids = if (prefix == "n1") mapOf("label" to R.id.n1_label, "img" to R.id.n1_img, "date" to R.id.n1_date, "in" to R.id.n1_in, "short" to R.id.n1_short, "extra" to R.id.n1_extra)
         else mapOf("label" to R.id.n2_label, "img" to R.id.n2_img, "date" to R.id.n2_date, "in" to R.id.n2_in, "short" to R.id.n2_short, "extra" to R.id.n2_extra)
         val id = { n: String -> ids.getValue(n) }
         setTextViewText(id("label"), label)
         if (e == null) { setTextViewText(id("date"), "—"); setTextViewText(id("short"), empty); return }
-        setImageViewBitmap(id("img"), art(e, 192))
+        setImageViewBitmap(id("img"), art(e, 192, st))
         setTextViewText(id("date"), e.date)
         setTextViewText(id("in"), e.countdown)
         // One line each, shrinking to fit: words are never split
@@ -362,53 +432,58 @@ object Widgets {
     }
 
     /** The next full moon and the next solar eclipse, with whether it can be seen from here. */
-    fun next(ctx: Context, d: WidgetData?, wide: Boolean) = RemoteViews(ctx.packageName, if (wide) R.layout.widget_next_wide else R.layout.widget_next).apply {
-        if (d == null) { noData(R.id.n1_short); setOnClickPendingIntent(R.id.w_root, open(ctx, "Events", 34)); return@apply }
-        block("n1", tr("FULL MOON"), d.full, "", ctx)
+    fun next(ctx: Context, d: WidgetData?, wide: Boolean, st: WStyle = WStyle(), wid: Int = 0) = rv(ctx, st, if (wide) R.layout.widget_next_wide else R.layout.widget_next).apply {
+        if (d == null) { noData(R.id.n1_short); setOnClickPendingIntent(R.id.w_root, open(ctx, st, wid, "Events")); return@apply }
+        block("n1", tr("FULL MOON"), d.full, "", ctx, st)
         val solar = d.solar?.let { s ->
             // Not visible here: also say when one can be seen from here
             if (d.solarHere != null && d.solarHere.date != s.date) s.copy(extra = tr("Next here: {0}", d.solarHere.date))
             else if (d.solarHere == null && s.extra.isEmpty()) s.copy(extra = tr("None visible here in 12 years")) else s
         }
-        block("n2", tr("SOLAR ECLIPSE"), solar, tr("None in the next 12 years"), ctx)
+        block("n2", tr("SOLAR ECLIPSE"), solar, tr("None in the next 12 years"), ctx, st)
         // The square size has no room for the labels: the pictures say what each one is
         if (!wide) { setViewVisibility(R.id.n1_label, View.GONE); setViewVisibility(R.id.n2_label, View.GONE) }
-        setOnClickPendingIntent(R.id.w_root, open(ctx, "Events", 34))
+        setOnClickPendingIntent(R.id.w_root, open(ctx, st, wid, "Events"))
     }
 
     /** One row: the full moon and the solar eclipse side by side. */
-    fun nextCompact(ctx: Context, d: WidgetData?) = RemoteViews(ctx.packageName, R.layout.widget_next_compact).apply {
-        if (d == null) { noData(R.id.c1_short); setOnClickPendingIntent(R.id.w_root, open(ctx, "Events", 34)); return@apply }
+    fun nextCompact(ctx: Context, d: WidgetData?, st: WStyle = WStyle(), wid: Int = 0) = rv(ctx, st, R.layout.widget_next_compact).apply {
+        if (d == null) { noData(R.id.c1_short); setOnClickPendingIntent(R.id.w_root, open(ctx, st, wid, "Events")); return@apply }
         fun put(e: WEvent?, img: Int, date: Int, inId: Int, short: Int, empty: String) {
             if (e == null) { setTextViewText(date, "—"); setTextViewText(short, empty); return }
-            setImageViewBitmap(img, art(e, 128))
+            setImageViewBitmap(img, art(e, 128, st))
             setTextViewText(date, e.date); setTextViewText(inId, e.countdown); setTextViewText(short, e.short)
         }
         put(d.full, R.id.c1_img, R.id.c1_date, R.id.c1_in, R.id.c1_short, "")
         put(d.solar, R.id.c2_img, R.id.c2_date, R.id.c2_in, R.id.c2_short, tr("None in the next 12 years"))
-        setOnClickPendingIntent(R.id.w_root, open(ctx, "Events", 34))
+        setOnClickPendingIntent(R.id.w_root, open(ctx, st, wid, "Events"))
     }
 
     /** Smallest size (2×1): just the two pictures with how many days are left. */
-    fun nextMini(ctx: Context, d: WidgetData?) = RemoteViews(ctx.packageName, R.layout.widget_next_mini).apply {
-        if (d == null) { noData(R.id.m1_in); setOnClickPendingIntent(R.id.w_root, open(ctx, "Events", 34)); return@apply }
-        d.full?.let { setImageViewBitmap(R.id.m1_img, art(it, 96)); setTextViewText(R.id.m1_in, it.countdown) }
-        d.solar?.let { setImageViewBitmap(R.id.m2_img, art(it, 96)); setTextViewText(R.id.m2_in, it.countdown) }
-        setOnClickPendingIntent(R.id.w_root, open(ctx, "Events", 34))
+    fun nextMini(ctx: Context, d: WidgetData?, st: WStyle = WStyle(), wid: Int = 0) = rv(ctx, st, R.layout.widget_next_mini).apply {
+        if (d == null) { noData(R.id.m1_in); setOnClickPendingIntent(R.id.w_root, open(ctx, st, wid, "Events")); return@apply }
+        d.full?.let { setImageViewBitmap(R.id.m1_img, art(it, 96, st)); setTextViewText(R.id.m1_in, it.countdown.ifEmpty { it.date }) }
+        d.solar?.let { setImageViewBitmap(R.id.m2_img, art(it, 96, st)); setTextViewText(R.id.m2_in, it.countdown.ifEmpty { it.date }) }
+        setOnClickPendingIntent(R.id.w_root, open(ctx, st, wid, "Events"))
     }
 
     enum class Kind { Moon, Tonight, Events, Next }
 
-    /** The layout for a size in dp. */
-    fun pick(ctx: Context, kind: Kind, d: WidgetData?, w: Float, h: Float): RemoteViews = when (kind) {
-        Kind.Moon -> when { w < 100 || h < 100 -> moonSmall(ctx, d); w >= 200 && h < 170 -> moonWide(ctx, d); else -> moonSquare(ctx, d) }
-        Kind.Tonight -> if (w < 200) tonightSmall(ctx, d) else tonight(ctx, d, when { h >= 230 -> 7; h >= 170 -> 5; else -> 4 })
-        Kind.Events -> when { w < 200 -> eventsSmall(ctx, d); h < 120 -> eventsStrip(ctx, d); else -> events(ctx, d, when { h >= 230 -> 4; h >= 170 -> 3; else -> 2 }) }
-        Kind.Next -> when { h < 100 && w < 250 -> nextMini(ctx, d); h < 100 -> nextCompact(ctx, d); else -> next(ctx, d, wide = w >= 250 && h < 150) }
+    /** The layout for a size in dp, in the widget's style. Large text counts as a smaller widget, so fewer lines show. */
+    fun pick(ctx: Context, kind: Kind, data: WidgetData?, width: Float, height: Float, st: WStyle = WStyle(), wid: Int = 0): RemoteViews {
+        val d = data?.let { styled(it, st) }
+        val f = if (st.size == 2) 1.15f else 1f
+        val w = width / f; val h = height / f
+        return when (kind) {
+            Kind.Moon -> when { w < 100 || h < 100 -> moonSmall(ctx, d, st, wid); w >= 200 && h < 170 -> moonWide(ctx, d, st, wid); else -> moonSquare(ctx, d, st, wid) }
+            Kind.Tonight -> if (w < 200) tonightSmall(ctx, d, st, wid) else tonight(ctx, d, when { h >= 230 -> 7; h >= 170 -> 5; else -> 4 }, st, wid)
+            Kind.Events -> when { w < 200 -> eventsSmall(ctx, d, st, wid); h < 120 -> eventsStrip(ctx, d, st, wid); else -> events(ctx, d, when { h >= 230 -> 4; h >= 170 -> 3; else -> 2 }, st, wid) }
+            Kind.Next -> when { h < 100 && w < 250 -> nextMini(ctx, d, st, wid); h < 100 -> nextCompact(ctx, d, st, wid); else -> next(ctx, d, w >= 250 && h < 150, st, wid) }
+        }
     }
 
     /** Every size the launcher may show (Android 12+), else the current one. */
-    fun views(ctx: Context, kind: Kind, d: WidgetData?, options: Bundle?): RemoteViews {
+    fun views(ctx: Context, kind: Kind, d: WidgetData?, options: Bundle?, st: WStyle = WStyle(), wid: Int = 0): RemoteViews {
         if (Build.VERSION.SDK_INT >= 31) {
             val sizes = when (kind) {
                 Kind.Moon -> listOf(SizeF(50f, 50f), SizeF(100f, 100f), SizeF(200f, 80f), SizeF(200f, 170f))
@@ -416,22 +491,35 @@ object Widgets {
                 Kind.Events -> listOf(SizeF(100f, 100f), SizeF(200f, 60f), SizeF(200f, 120f), SizeF(200f, 170f), SizeF(200f, 230f))
                 Kind.Next -> listOf(SizeF(100f, 40f), SizeF(250f, 40f), SizeF(100f, 100f), SizeF(250f, 100f), SizeF(250f, 150f))
             }
-            return RemoteViews(sizes.associateWith { pick(ctx, kind, d, it.width, it.height) })
+            return RemoteViews(sizes.associateWith { pick(ctx, kind, d, it.width, it.height, st, wid) })
         }
         val w = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)?.takeIf { it > 0 }?.toFloat() ?: 250f
         val h = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)?.takeIf { it > 0 }?.toFloat() ?: 120f
-        return pick(ctx, kind, d, w, h)
+        return pick(ctx, kind, d, w, h, st, wid)
     }
 
-    private val providers = mapOf(Kind.Moon to MoonWidget::class.java, Kind.Tonight to SkyWidget::class.java, Kind.Events to EventsWidget::class.java, Kind.Next to NextWidget::class.java)
+    val providers = mapOf(Kind.Moon to MoonWidget::class.java, Kind.Tonight to SkyWidget::class.java, Kind.Events to EventsWidget::class.java, Kind.Next to NextWidget::class.java)
 
     /** Recomputes and redraws every NightFrame widget (call from a background thread). */
     fun updateAll(ctx: Context) {
         val mgr = AppWidgetManager.getInstance(ctx)
         val ids = providers.mapValues { (_, c) -> mgr.getAppWidgetIds(ComponentName(ctx, c)) }
         if (ids.values.all { it.isEmpty() }) return
-        val d = try { data(ctx) } catch (_: Exception) { null }
-        for ((kind, list) in ids) for (id in list) mgr.updateAppWidget(id, views(ctx, kind, d, mgr.getAppWidgetOptions(id)))
+        val app = Prefs(ctx).place
+        // Worked out once per place: widgets can follow the app or have a place of their own
+        val cache = HashMap<Place?, WidgetData?>()
+        for ((kind, list) in ids) for (id in list) {
+            val st = WidgetStyles.get(ctx, id)
+            val place = st.place ?: app
+            val d = cache.getOrPut(place) { try { data(ctx, place) } catch (_: Exception) { null } }
+            mgr.updateAppWidget(id, views(ctx, kind, d, mgr.getAppWidgetOptions(id), st, id))
+        }
+    }
+
+    /** Which widget an id belongs to. */
+    fun kindOf(ctx: Context, id: Int): Kind? {
+        val cls = AppWidgetManager.getInstance(ctx).getAppWidgetInfo(id)?.provider?.className ?: return null
+        return providers.entries.firstOrNull { it.value.name == cls }?.key
     }
 }
 
@@ -440,6 +528,10 @@ abstract class BaseWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = refresh(context)
 
     override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, newOptions: Bundle) = refresh(context)
+
+    override fun onDeleted(context: Context, ids: IntArray) { for (id in ids) WidgetStyles.remove(context, id) }
+
+    override fun onEnabled(context: Context) = WidgetStyles.scheduleRefresh(context)
 
     private fun refresh(context: Context) {
         val pending = goAsync()

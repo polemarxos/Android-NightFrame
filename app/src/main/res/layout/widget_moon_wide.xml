@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/w_root" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal" android:padding="14dp" android:background="@drawable/widget_bg" android:gravity="center_vertical">
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/w_root" android:layout_width="match_parent" android:layout_height="match_parent">
+<ImageView android:id="@+id/w_bg" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/widget_bg" android:scaleType="fitXY" android:contentDescription="@null" />
+<LinearLayout android:id="@+id/w_content" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal" android:padding="14dp" android:gravity="center_vertical">
 <ImageView android:id="@+id/w_moon" android:layout_width="0dp" android:layout_height="match_parent" android:scaleType="fitCenter" android:adjustViewBounds="true" android:contentDescription="@null" android:layout_weight="0.36" />
 <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="0.64" android:layout_marginStart="14dp" android:orientation="vertical">
 <TextView android:id="@+id/w_phase" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="" android:textColor="#FFFFFFFF" android:textSize="16sp" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" android:textStyle="bold" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="11sp" android:autoSizeMaxTextSize="16sp" android:autoSizeStepGranularity="0.5sp" />
@@ -14,3 +16,4 @@
 </LinearLayout>
 </LinearLayout>
 </LinearLayout>
+</FrameLayout>

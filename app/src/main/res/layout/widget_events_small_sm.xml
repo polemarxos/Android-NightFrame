@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/w_root" android:layout_width="match_parent" android:layout_height="match_parent">
+<ImageView android:id="@+id/w_bg" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/widget_bg" android:scaleType="fitXY" android:contentDescription="@null" />
+<LinearLayout android:id="@+id/w_content" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="12dp">
+<TextView android:id="@+id/e_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#FFC4A8FF" android:textSize="10sp" android:maxLines="2" android:ellipsize="end" android:includeFontPadding="false" android:textStyle="bold" android:letterSpacing="0.08" android:layout_marginBottom="4dp" />
+<ImageView android:id="@+id/e_img1" android:layout_width="match_parent" android:layout_height="0dp" android:scaleType="fitCenter" android:adjustViewBounds="true" android:contentDescription="@null" android:layout_weight="1" />
+<TextView android:id="@+id/e_d1" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#FFFFFFFF" android:textSize="13sp" android:maxLines="1" android:gravity="center" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="9.5sp" android:autoSizeMaxTextSize="13sp" android:autoSizeStepGranularity="0.5sp" android:includeFontPadding="false" android:textStyle="bold" />
+<TextView android:id="@+id/e_i1" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#FFC4A8FF" android:textSize="10sp" android:maxLines="1" android:gravity="center" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="7.5sp" android:autoSizeMaxTextSize="10sp" android:autoSizeStepGranularity="0.5sp" android:includeFontPadding="false" />
+<TextView android:id="@+id/e_s1" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#FFFFC266" android:textSize="9.5sp" android:maxLines="2" android:ellipsize="end" android:includeFontPadding="false" android:gravity="center" android:layout_marginTop="2dp" />
+</LinearLayout>
+</FrameLayout>

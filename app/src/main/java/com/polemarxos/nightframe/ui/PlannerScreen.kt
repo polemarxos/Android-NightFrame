@@ -202,15 +202,19 @@ private class BearingOverlay : Overlay() {
 
 /** Full-screen map to choose the location by tapping. */
 @Composable
-fun PickOnMap(vm: AppViewModel, onClose: () -> Unit) {
+fun PickOnMap(vm: AppViewModel, onClose: () -> Unit) = PickPlace(vm.place, { vm.setPlace(it, auto = false) }, onClose)
+
+/** Full-screen map to choose a place by tapping; [onPick] gets it with its name. */
+@Composable
+fun PickPlace(current: Place?, onPick: (Place) -> Unit, onClose: () -> Unit) {
     val ctx = LocalContext.current
-    val start = vm.place ?: Place(45.0, 15.0)
-    var chosen by remember { mutableStateOf<Place?>(vm.place) }
+    val start = current ?: Place(45.0, 15.0)
+    var chosen by remember { mutableStateOf<Place?>(current) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     androidx.activity.compose.BackHandler(onBack = onClose)
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            OsmMap(ctx, chosen ?: start, emptyList(), zoom = if (vm.place == null) 4.0 else 12.0) { chosen = it }
+            OsmMap(ctx, chosen ?: start, emptyList(), zoom = if (current == null) 4.0 else 12.0) { chosen = it }
         }
         Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
             Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -222,7 +226,7 @@ fun PickOnMap(vm: AppViewModel, onClose: () -> Unit) {
                         val p = chosen ?: return@Button
                         scope.launch {
                             val name = Locator.name(ctx, p.lat, p.lon)
-                            vm.setPlace(p.copy(name = name), auto = false)
+                            onPick(p.copy(name = name))
                             onClose()
                         }
                     }, enabled = chosen != null) { Text(tr("Use this spot")) }

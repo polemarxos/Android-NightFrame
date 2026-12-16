@@ -73,6 +73,11 @@ class Prefs(context: Context) {
         get() = p.getString("fcKey", "") ?: ""
         set(v) = p.edit().putString("fcKey", v).apply()
 
+    /** How often the home screen widgets refresh, in minutes. */
+    var widgetRefresh: Int
+        get() = p.getInt("widgetRefresh", 60)
+        set(v) = p.edit().putInt("widgetRefresh", v).apply()
+
     /** Saved after the first launch so the welcome card shows only once. */
     var welcomed: Boolean
         get() = p.getBoolean("welcomed", false)

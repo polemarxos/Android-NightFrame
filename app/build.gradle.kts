@@ -4,8 +4,8 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-val appVersion = "1.5.0"
-val appVersionCode = 10005
+val appVersion = "1.6.0"
+val appVersionCode = 10006
 
 android {
     namespace = "com.polemarxos.nightframe"

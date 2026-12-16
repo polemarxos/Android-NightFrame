@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Density
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.polemarxos.nightframe.widget.WStyle
 import com.polemarxos.nightframe.astro.CloudHour
 import com.polemarxos.nightframe.astro.Place
 import com.polemarxos.nightframe.ui.App
@@ -17,6 +18,8 @@ import com.polemarxos.nightframe.ui.AppColors
 import com.polemarxos.nightframe.ui.AppViewModel
 import com.polemarxos.nightframe.ui.Fmt
 import com.polemarxos.nightframe.ui.Tab
+import com.polemarxos.nightframe.ui.WidgetPreview
+import com.polemarxos.nightframe.ui.WidgetSettings
 import com.polemarxos.nightframe.widget.Widgets.Kind as K
 import org.junit.Rule
 import org.junit.Test
@@ -124,7 +127,7 @@ class Screens {
             prefs.forecastJson = """{"hourly":{"time":[${(0 until n).joinToString { (start + it * 3600).toString() }}],"cloud_cover":[${(0 until n).joinToString { "10" }}],"cloud_cover_low":[${(0 until n).joinToString { "0" }}],"cloud_cover_mid":[${(0 until n).joinToString { "5" }}],"cloud_cover_high":[${(0 until n).joinToString { "10" }}]}}"""
             prefs.forecastKey = String.format(java.util.Locale.US, "%.2f,%.2f", place.lat, place.lon)
             val now = java.time.ZonedDateTime.of(2026, 12, 20, 19, 30, 0, 0, zone).toInstant().toEpochMilli()
-            val d = com.polemarxos.nightframe.widget.Widgets.data(ctx, now)
+            val d = com.polemarxos.nightframe.widget.Widgets.data(ctx, place, now)
             val W = com.polemarxos.nightframe.widget.Widgets
             val tag = if (greek) "el" else "en"
             for ((k, w, h) in listOf(Triple(K.Moon, 60, 60), Triple(K.Moon, 150, 150), Triple(K.Moon, 300, 120), Triple(K.Tonight, 150, 150),
@@ -141,6 +144,60 @@ class Screens {
         }
         com.polemarxos.nightframe.i18n.Lang.greek = false
     }
+
+    /** Widget data for the widget style shots (a clear night with a forecast). */
+    private fun widgetData(ctx: Application, greek: Boolean): com.polemarxos.nightframe.widget.WidgetData? {
+        com.polemarxos.nightframe.i18n.Lang.greek = greek
+        Fmt.zone = zone
+        val prefs = com.polemarxos.nightframe.data.Prefs(ctx)
+        prefs.place = place
+        val now = java.time.ZonedDateTime.of(2026, 12, 20, 19, 30, 0, 0, zone).toInstant().toEpochMilli()
+        return com.polemarxos.nightframe.widget.Widgets.data(ctx, place, now)
+    }
+
+    @Test fun c6_widget_styles() {
+        val ctx = ApplicationProvider.getApplicationContext<Application>()
+        val W = com.polemarxos.nightframe.widget.Widgets
+        val styles = listOf(
+            "default" to WStyle(),
+            "black_square" to WStyle(bg = 1, opacity = 100, corners = 2),
+            "light" to WStyle(bg = 7, opacity = 100, corners = 1),
+            "purple50_gold" to WStyle(bg = 4, opacity = 50, text = 2, corners = 1),
+            "clear_white" to WStyle(opacity = 0, text = 1),
+            "teal_large" to WStyle(bg = 3, text = 3, size = 2),
+            "small_countdown" to WStyle(bg = 2, size = 0, dates = 2, hide = setOf("meteors")),
+            "date_only" to WStyle(bg = 5, dates = 1, hide = setOf("golden", "sunset")),
+        )
+        for (greek in listOf(false, true)) {
+            val d = widgetData(ctx, greek)
+            val tag = if (greek) "el" else "en"
+            for ((name, st) in styles) for ((k, w, h) in listOf(Triple(K.Events, 330, 160), Triple(K.Next, 330, 70), Triple(K.Tonight, 330, 160), Triple(K.Moon, 150, 150)))
+                render(ctx, W.pick(ctx, k, d, w.toFloat(), h.toFloat(), st), w, h, "build/layout/style_${name}_${k.name.lowercase()}_$tag.png", 0xFF5E8597.toInt())
+        }
+        com.polemarxos.nightframe.i18n.Lang.greek = false
+    }
+
+    private fun config(file: String, greek: Boolean, kind: com.polemarxos.nightframe.widget.Widgets.Kind, st: WStyle) {
+        val ctx = ApplicationProvider.getApplicationContext<Application>()
+        val d = widgetData(ctx, greek)
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            MaterialTheme(colorScheme = AppColors) {
+                WidgetSettings(kind, 0, st, place, WidgetPreview.defaultSize(kind), 60, load = { d }, onSave = { _, _ -> }, onClose = {})
+            }
+        }
+        repeat(10) { compose.mainClock.advanceTimeByFrame() }
+        compose.onRoot().captureRoboImage(file)
+        com.polemarxos.nightframe.i18n.Lang.greek = false
+    }
+
+    @Config(qualifiers = "w360dp-h2000dp-night-xhdpi")
+    @Test fun c7_config_all_en() = config("build/layout/config_all_en.png", false, K.Events, WStyle(bg = 4, opacity = 70, text = 2))
+    @Config(qualifiers = "w360dp-h2000dp-night-xhdpi")
+    @Test fun c7_config_all_el() = config("build/layout/config_all_el.png", true, K.Tonight, WStyle())
+    @Test fun c7_config_phone_en() = config("build/layout/config_phone_en.png", false, K.Next, WStyle(bg = 1, opacity = 60))
+    @Config(qualifiers = "w320dp-h640dp-night-xhdpi")
+    @Test fun c7_config_small_el() = config("build/layout/config_small_el.png", true, K.Moon, WStyle(bg = 7, corners = 2))
 
     private fun render(ctx: Application, rv: android.widget.RemoteViews, wDp: Int, hDp: Int, file: String, bg: Int = 0xFF4B6A7A.toInt()) {
         val frame = android.widget.FrameLayout(ctx).apply { setBackgroundColor(bg) }
