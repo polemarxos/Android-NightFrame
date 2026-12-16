@@ -167,12 +167,18 @@ class Screens {
             "teal_large" to WStyle(bg = 3, text = 3, size = 2),
             "small_countdown" to WStyle(bg = 2, size = 0, dates = 2, hide = setOf("meteors")),
             "date_only" to WStyle(bg = 5, dates = 1, hide = setOf("golden", "sunset")),
+            "pictures_only" to WStyle(opacity = 60, hide = setOf("title", "names")),
         )
         for (greek in listOf(false, true)) {
             val d = widgetData(ctx, greek)
             val tag = if (greek) "el" else "en"
             for ((name, st) in styles) for ((k, w, h) in listOf(Triple(K.Events, 330, 160), Triple(K.Next, 330, 70), Triple(K.Tonight, 330, 160), Triple(K.Moon, 150, 150)))
                 render(ctx, W.pick(ctx, k, d, w.toFloat(), h.toFloat(), st), w, h, "build/layout/style_${name}_${k.name.lowercase()}_$tag.png", 0xFF5E8597.toInt())
+            // Pictures only at the sizes people use it: tall, narrow and the user's 2x2
+            val p = WStyle(opacity = 60, hide = setOf("title", "names"))
+            for ((w, h) in listOf(330 to 250, 170 to 250, 170 to 170, 130 to 170, 330 to 140))
+                render(ctx, W.pick(ctx, K.Events, d, w.toFloat(), h.toFloat(), p), w, h, "build/layout/pics_${w}x${h}_$tag.png", 0xFF5E8597.toInt())
+            render(ctx, W.pick(ctx, K.Events, d, 250f, 250f, WStyle()), 250, 250, "build/layout/pics_before_$tag.png", 0xFF5E8597.toInt())
         }
         com.polemarxos.nightframe.i18n.Lang.greek = false
     }

@@ -1,5 +1,8 @@
 # Changes
 
+## 1.7.0
+- Eclipses & events widget: new "pictures only" look. In its settings, turn off Title and Names next to pictures to show just each picture with its date and days left; it then also fits narrow sizes and shows more rows
+- Event names in that widget shrink to fit instead of splitting a word
 ## 1.6.0
 - Widget settings for every widget: background colour, opacity (0–100%), text colour, corners, text size, what it shows, date/countdown, its own location, what a tap opens
 - Widget refresh rate: 30 min, 1 h, 3 h or 6 h

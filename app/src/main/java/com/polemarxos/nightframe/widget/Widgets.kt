@@ -354,6 +354,7 @@ object Widgets {
         // Solar eclipses switched off: the next event that is on
         val solar = st.shows("solar")
         setTextViewText(R.id.e_title, if (solar) tr("NEXT SOLAR ECLIPSE") else tr("NEXT EVENT"))
+        if (!st.shows("title")) setViewVisibility(R.id.e_title, View.GONE)
         val e = if (solar) d?.solar else d?.let { eventList(it, st).firstOrNull() }
         when {
             d == null -> noData(R.id.e_s1)
@@ -375,12 +376,16 @@ object Widgets {
     /** Pictures instead of names: how each event will look, with what it means here and the date. */
     fun events(ctx: Context, d: WidgetData?, rows: Int, st: WStyle = WStyle(), wid: Int = 0) = rv(ctx, st, R.layout.widget_events).apply {
         setTextViewText(R.id.e_title, tr("ECLIPSES & EVENTS"))
+        if (!st.shows("title")) setViewVisibility(R.id.e_title, View.GONE)
         val ids = listOf(
-            intArrayOf(R.id.e_r1, R.id.e_img1, R.id.e_t1, R.id.e_d1, R.id.e_i1),
-            intArrayOf(R.id.e_r2, R.id.e_img2, R.id.e_t2, R.id.e_d2, R.id.e_i2),
-            intArrayOf(R.id.e_r3, R.id.e_img3, R.id.e_t3, R.id.e_d3, R.id.e_i3),
-            intArrayOf(R.id.e_r4, R.id.e_img4, R.id.e_t4, R.id.e_d4, R.id.e_i4),
+            intArrayOf(R.id.e_r1, R.id.e_img1, R.id.e_t1, R.id.e_d1, R.id.e_i1, R.id.e_c1),
+            intArrayOf(R.id.e_r2, R.id.e_img2, R.id.e_t2, R.id.e_d2, R.id.e_i2, R.id.e_c2),
+            intArrayOf(R.id.e_r3, R.id.e_img3, R.id.e_t3, R.id.e_d3, R.id.e_i3, R.id.e_c3),
+            intArrayOf(R.id.e_r4, R.id.e_img4, R.id.e_t4, R.id.e_d4, R.id.e_i4, R.id.e_c4),
         )
+        // Pictures only: no name, the date and days left sit next to the picture
+        val names = st.shows("names")
+        if (!names) for (id in ids) { setViewVisibility(id[2], View.GONE); setInt(id[5], "setGravity", android.view.Gravity.START) }
         if (d == null) {
             noData(R.id.e_t1)
             for (i in 1 until 4) setViewVisibility(ids[i][0], View.GONE)
@@ -391,7 +396,10 @@ object Widgets {
                 if (e == null || i >= rows) { setViewVisibility(id[0], View.GONE); return@forEachIndexed }
                 setViewVisibility(id[0], View.VISIBLE)
                 setImageViewBitmap(id[1], art(e, 144, st))
-                setTextViewText(id[2], listOf(e.short, if (e.art == com.polemarxos.nightframe.art.ArtKind.FullMoon) "" else e.extra).filter { it.isNotEmpty() }.joinToString(" · "))
+                // One part per line; allowing exactly that many lines makes the text shrink rather than split a word
+                val parts = listOf(e.short, if (e.art == com.polemarxos.nightframe.art.ArtKind.FullMoon) "" else e.extra).filter { it.isNotEmpty() }
+                setTextViewText(id[2], parts.joinToString("\n"))
+                setInt(id[2], "setMaxLines", parts.size.coerceAtLeast(1))
                 tint(ctx, st, id[2], e.color)
                 setTextViewText(id[3], e.date); setTextViewText(id[4], e.countdown)
             }
@@ -477,7 +485,13 @@ object Widgets {
         return when (kind) {
             Kind.Moon -> when { w < 100 || h < 100 -> moonSmall(ctx, d, st, wid); w >= 200 && h < 170 -> moonWide(ctx, d, st, wid); else -> moonSquare(ctx, d, st, wid) }
             Kind.Tonight -> if (w < 200) tonightSmall(ctx, d, st, wid) else tonight(ctx, d, when { h >= 230 -> 7; h >= 170 -> 5; else -> 4 }, st, wid)
-            Kind.Events -> when { w < 200 -> eventsSmall(ctx, d, st, wid); h < 120 -> eventsStrip(ctx, d, st, wid); else -> events(ctx, d, when { h >= 230 -> 4; h >= 170 -> 3; else -> 2 }, st, wid) }
+            Kind.Events -> {
+                // Pictures only fits a narrow widget; without the title more rows fit
+                val narrow = if (st.shows("names")) 200 else 110
+                val t = if (st.shows("title")) 0 else 25
+                when { w < narrow -> eventsSmall(ctx, d, st, wid); h < 120 -> eventsStrip(ctx, d, st, wid)
+                    else -> events(ctx, d, when { h >= 230 - t -> 4; h >= 170 - t -> 3; else -> 2 }, st, wid) }
+            }
             Kind.Next -> when { h < 100 && w < 250 -> nextMini(ctx, d, st, wid); h < 100 -> nextCompact(ctx, d, st, wid); else -> next(ctx, d, w >= 250 && h < 150, st, wid) }
         }
     }

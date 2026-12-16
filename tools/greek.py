@@ -202,6 +202,8 @@ T = {
 'Solar eclipses':'Ηλιακές εκλείψεις',
 'Full moons':'Πανσέληνοι',
 'Its own page':'Τη δική του σελίδα',
+'Title':'Τίτλος',
+'Names next to pictures':'Ονόματα δίπλα στις εικόνες',
 }
 def kt(s): return s.replace('\\','\\\\').replace('"','\\"').replace('$','\\$')
 lines=['package com.polemarxos.nightframe.i18n','','/** Greek texts, keyed by the English text in the code. Generated from tools/greek.py. */','object Greek {','    val map: Map<String, String> = hashMapOf(']

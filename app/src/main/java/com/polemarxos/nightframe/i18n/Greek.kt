@@ -454,5 +454,7 @@ object Greek {
         "Solar eclipses" to "Ηλιακές εκλείψεις",
         "Full moons" to "Πανσέληνοι",
         "Its own page" to "Τη δική του σελίδα",
+        "Title" to "Τίτλος",
+        "Names next to pictures" to "Ονόματα δίπλα στις εικόνες",
     )
 }

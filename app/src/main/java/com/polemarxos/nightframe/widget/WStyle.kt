@@ -59,7 +59,8 @@ data class WStyle(
             Widgets.Kind.Moon -> listOf("full" to "Next full moon", "rise" to "Moonrise and moonset")
             Widgets.Kind.Tonight -> listOf("sunset" to "Sunset", "golden" to "Golden hour", "milky" to "Milky Way", "moon" to "Moon",
                 "full" to "Next full moon", "solar" to "Solar eclipse", "lunar" to "Lunar eclipse")
-            Widgets.Kind.Events -> listOf("solar" to "Solar eclipses", "lunar" to "Lunar eclipses", "full" to "Full moons", "meteors" to "Meteor showers")
+            Widgets.Kind.Events -> listOf("solar" to "Solar eclipses", "lunar" to "Lunar eclipses", "full" to "Full moons", "meteors" to "Meteor showers",
+                "title" to "Title", "names" to "Names next to pictures")
             Widgets.Kind.Next -> emptyList()
         }
 
