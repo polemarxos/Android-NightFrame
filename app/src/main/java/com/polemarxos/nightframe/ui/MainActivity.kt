@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Event
+import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.NightsStay
@@ -42,8 +43,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -60,6 +59,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
@@ -126,13 +130,17 @@ fun App(vm: AppViewModel) {
             )
         },
         bottomBar = {
-            if (!vm.showSettings && vm.place != null) NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
-                NavigationBarItem(vm.tab == Tab.Tonight, { vm.openTab(Tab.Tonight) }, { Icon(Icons.Filled.NightsStay, null) }, label = { NavLabel(tr("Tonight")) })
-                NavigationBarItem(vm.tab == Tab.Moon, { vm.openTab(Tab.Moon) }, { Icon(Icons.Filled.DarkMode, null) }, label = { NavLabel(tr("Moon")) })
-                NavigationBarItem(vm.tab == Tab.MilkyWay, { vm.openTab(Tab.MilkyWay) }, { Icon(Icons.Filled.AutoAwesome, null) }, label = { NavLabel(tr("Milky Way")) })
-                NavigationBarItem(vm.tab == Tab.Events, { vm.openTab(Tab.Events) }, { Icon(Icons.Filled.Event, null) }, label = { NavLabel(tr("Events")) })
-                NavigationBarItem(vm.tab == Tab.Planner, { vm.openTab(Tab.Planner) }, { Icon(Icons.Filled.Map, null) }, label = { NavLabel(tr("Plan")) })
-            }
+            if (!vm.showSettings && vm.place != null) BottomBar(listOf(
+                NavEntry(tr("Tonight"), Icons.Filled.NightsStay, vm.tab == Tab.Tonight) { vm.openTab(Tab.Tonight) },
+                NavEntry(tr("Moon"), Icons.Filled.DarkMode, vm.tab == Tab.Moon) { vm.openTab(Tab.Moon) },
+                NavEntry(tr("Milky Way"), Icons.Filled.AutoAwesome, vm.tab == Tab.MilkyWay) { vm.openTab(Tab.MilkyWay) },
+                NavEntry(tr("Events"), Icons.Filled.Event, vm.tab == Tab.Events) { vm.openTab(Tab.Events) },
+                // AR: opens the sky finder full screen, on what this page is about (else the last target)
+                NavEntry(tr("AR"), Icons.Filled.Explore, vm.showAr) {
+                    vm.openFinder(when (vm.tab) { Tab.Moon -> FindTarget.Moon; Tab.MilkyWay -> FindTarget.MilkyWay; else -> vm.arTarget })
+                },
+                NavEntry(tr("Plan"), Icons.Filled.Map, vm.tab == Tab.Planner) { vm.openTab(Tab.Planner) },
+            ))
         },
         snackbarHost = { SnackbarHost(snack) },
     ) { pad ->
@@ -157,8 +165,39 @@ fun App(vm: AppViewModel) {
     vm.update?.let { u -> UpdateDialog(vm, u) }
 }
 
+private class NavEntry(val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector, val selected: Boolean, val onClick: () -> Unit)
+
+/** Six tabs: a compact bar without the standard side padding; all labels share one size, the largest at which every one fits. */
 @Composable
-private fun NavLabel(text: String) = FitText(text, MaterialTheme.typography.labelMedium.copy(color = androidx.compose.material3.LocalContentColor.current))
+private fun BottomBar(items: List<NavEntry>) {
+    val cs = MaterialTheme.colorScheme
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    Surface(color = cs.surfaceContainerLow) {
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().navigationBarsPadding()) {
+            val base = MaterialTheme.typography.labelMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+            val room = with(density) { (maxWidth / items.size - 6.dp).toPx() }
+            val widest = items.maxOf { measurer.measure(it.label, base, maxLines = 1, softWrap = false).size.width }.toFloat()
+            val size = base.fontSize * (room / widest).coerceAtMost(1f)
+            Row(Modifier.fillMaxWidth().height(72.dp).padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                items.forEach { e ->
+                    Column(Modifier.weight(1f).fillMaxHeight().clickable(role = androidx.compose.ui.semantics.Role.Tab, onClick = e.onClick),
+                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                        Box(Modifier.size(52.dp, 30.dp).background(if (e.selected) cs.secondaryContainer else androidx.compose.ui.graphics.Color.Transparent, RoundedCornerShape(15.dp)),
+                            contentAlignment = Alignment.Center) {
+                            Icon(e.icon, null, tint = if (e.selected) cs.onSecondaryContainer else cs.onSurfaceVariant)
+                        }
+                        Spacer(Modifier.height(4.dp))
+                        Text(e.label, color = if (e.selected) cs.onSurface else cs.onSurfaceVariant, style = base.copy(fontSize = size,
+                            fontWeight = if (e.selected) androidx.compose.ui.text.font.FontWeight.SemiBold else androidx.compose.ui.text.font.FontWeight.Medium),
+                            maxLines = 1, softWrap = false)
+                    }
+                }
+            }
+        }
+    }
+}
+
 
 /** Previous day · date (tap for a calendar) · next day; "Today" when another day is shown. */
 @OptIn(ExperimentalMaterial3Api::class)

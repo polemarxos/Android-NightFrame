@@ -523,5 +523,6 @@ object Greek {
         "Corona Australis" to "Νότιος Στέφανος",
         "Camelopardis" to "Καμηλοπάρδαλη",
         "Antila" to "Αντλία",
+        "AR" to "AR",
     )
 }

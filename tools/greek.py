@@ -521,6 +521,7 @@ T = {
     'Corona Australis': 'Νότιος Στέφανος',
     'Camelopardis': 'Καμηλοπάρδαλη',
     'Antila': 'Αντλία',
+    'AR': 'AR',
 }
 def kt(s): return s.replace('\\','\\\\').replace('"','\\"').replace('$','\\$')
 lines=['package com.polemarxos.nightframe.i18n','','/** Greek texts, keyed by the English text in the code. Generated from tools/greek.py. */','object Greek {','    val map: Map<String, String> = hashMapOf(']
