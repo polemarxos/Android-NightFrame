@@ -30,3 +30,11 @@ fun tr(en: String, vararg args: Any?): String {
     args.forEachIndexed { i, a -> s = s.replace("{$i}", a.toString()) }
     return s
 }
+
+/** Capitals for labels: Greek capitals take no accents (ΩΡΙΩΝ, not ΩΡΊΩΝ). */
+fun caps(s: String): String {
+    val up = s.uppercase(Lang.locale)
+    return java.text.Normalizer.normalize(up, java.text.Normalizer.Form.NFD)
+        .replace(Regex("[\\u0300\\u0301\\u0308\\u0342\\u0313\\u0314\\u0345]"), "")
+        .let { java.text.Normalizer.normalize(it, java.text.Normalizer.Form.NFC) }
+}

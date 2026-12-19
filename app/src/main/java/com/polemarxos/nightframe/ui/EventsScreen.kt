@@ -53,7 +53,7 @@ fun EventsScreen(vm: AppViewModel) {
                 Hint(tr("Never look at the Sun without certified eclipse glasses or a solar filter, also during a partial eclipse."))
             }
             1 -> {
-                vm.showers.filter { it.peak > now - 86_400_000L }.forEach { ShowerCard(it) }
+                vm.showers.filter { it.peak > now - 86_400_000L }.forEach { sp -> ShowerCard(sp) { vm.openFinder(FindTarget.Meteors, sp) } }
                 Hint(tr("Meteors per hour: what you could see at the peak from a dark site, with the radiant's height and the moonlight counted in."))
             }
             else -> {
@@ -65,7 +65,7 @@ fun EventsScreen(vm: AppViewModel) {
                                 Text(p.target.label, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
                                 Tag(if (p.visible) tr("Visible") else tr("Not visible"), if (p.visible) Good else MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            Hint(tr("Rises {0} · sets {1} · magnitude {2} · in {3}", Fmt.time(p.rise), Fmt.time(p.set), String.format(Locale.US, "%.1f", p.magnitude), tr(p.constellation)))
+                            Hint(tr("Rises {0} · sets {1} · magnitude {2} · in {3}", Fmt.time(p.rise), Fmt.time(p.set), String.format(com.polemarxos.nightframe.i18n.Lang.locale, "%.1f", p.magnitude), tr(p.constellation)))
                             if (p.visible) Hint(tr("Highest in a dark sky at {0}: {1} high, {2}", Fmt.time(p.bestMs), Fmt.deg(p.bestAlt), Fmt.dir(p.bestAz)))
                         }
                     }
@@ -74,7 +74,7 @@ fun EventsScreen(vm: AppViewModel) {
                     val list = vm.conjunctions.filter { it.ms > now }
                     if (list.isEmpty()) Hint(tr("None found."))
                     list.forEach { c ->
-                        LabelRow("${c.a.label} & ${c.b.label}", "${Fmt.day(c.ms)} · ${String.format(Locale.US, "%.1f", c.separation)}°",
+                        LabelRow("${c.a.label} & ${c.b.label}", "${Fmt.day(c.ms)} · ${String.format(com.polemarxos.nightframe.i18n.Lang.locale, "%.1f", c.separation)}°",
                             if (c.visible) Blue else MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Hint(tr("Grey ones happen in daylight or too low to see from here. Pairs under 2° look best with a telephoto lens."))
@@ -122,7 +122,7 @@ private fun EclipseCard(vm: AppViewModel, e: Eclipse) {
         }
         if (e.centerLat != null && e.centerLon != null) {
             TextButton(onClick = { vm.showOnMap(e.centerLat, e.centerLon, tr("Eclipse centre")) }) {
-                Text(tr("Centre of the path at maximum: {0} – show on map", String.format(Locale.US, "%.1f°%s %.1f°%s",
+                Text(tr("Centre of the path at maximum: {0} – show on map", String.format(com.polemarxos.nightframe.i18n.Lang.locale, "%.1f°%s %.1f°%s",
                     kotlin.math.abs(e.centerLat), if (e.centerLat >= 0) tr("N") else tr("S"), kotlin.math.abs(e.centerLon), if (e.centerLon >= 0) tr("E") else tr("W"))))
             }
         }
@@ -130,7 +130,7 @@ private fun EclipseCard(vm: AppViewModel, e: Eclipse) {
 }
 
 @Composable
-private fun ShowerCard(s: ShowerPeak) {
+private fun ShowerCard(s: ShowerPeak, onFind: () -> Unit) {
     val c = when { s.radiantAlt < 10 || s.moonIllumination > 0.6 -> Bad; s.moonIllumination > 0.3 -> Fair; else -> Good }
     Section(s.shower.name, action = { Tag(s.rating, c) }) {
         LabelRow(tr("Peak"), "${Fmt.dayTime(s.peak)} · ${Fmt.until(s.peak)}", Teal, icon = {
@@ -142,5 +142,7 @@ private fun ShowerCard(s: ShowerPeak) {
         s.bestMs?.let { LabelRow(tr("Best time"), tr("{0} · radiant {1} high", Fmt.time(it), Fmt.deg(s.radiantAlt))) }
         Spacer(Modifier.height(2.dp))
         Hint(tr("From {0}. Watch a wide area of sky ~40° away from the radiant; a wide lens on intervals catches the most.", s.shower.parent))
+        // Where they come from: the radiant in the sky finder
+        FindButton(tr("Where the meteors come from")) { onFind() }
     }
 }

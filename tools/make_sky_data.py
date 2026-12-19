@@ -11,6 +11,10 @@ J = lambda f: json.load(open(os.path.join(src, f), encoding="utf-8"))
 ra = lambda lon: lon % 360.0
 
 names = J("starnames.json")
+# Modern Greek constellation names, as in the app's texts (tools/greek.py)
+import ast as _ast
+_g = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "greek.py"), encoding="utf-8").read()
+_i = _g.index("T = {"); GREEK = _ast.literal_eval(_g[_i + 4:_g.index("\n}\n", _i) + 2])
 with open(os.path.join(out, "stars.txt"), "w", encoding="utf-8") as f:
     f.write("# ra_deg dec_deg mag bv name   (d3-celestial, BSD-3)\n")
     n = 0
@@ -35,7 +39,7 @@ with open(os.path.join(out, "names.txt"), "w", encoding="utf-8") as f:
     for c in J("constellations.json")["features"]:
         lon, lat = c["geometry"]["coordinates"]
         pr = c["properties"]
-        f.write(f"{ra(lon):.2f} {lat:.2f} {pr['rank']} {pr['name']}|{pr.get('el') or pr['name']}\n")
+        f.write(f"{ra(lon):.2f} {lat:.2f} {pr['rank']} {pr['name']}|{GREEK.get(pr['name'], pr.get('el') or pr['name'])}\n")
 
 def dist(a, b):
     return math.hypot((a[0] - b[0]) * math.cos(math.radians(a[1])), a[1] - b[1])

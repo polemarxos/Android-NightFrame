@@ -24,7 +24,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -56,7 +62,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -86,11 +96,12 @@ import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlin.math.sqrt
 import kotlin.math.tan
 
 /** Which object the finder looks for. */
 enum class FindTarget(private val en: String) {
-    Moon("Moon"), MilkyWay("Core"), Band("Band");
+    Moon("Moon"), MilkyWay("Core"), Band("Band"), Meteors("Meteors");
     val label: String get() = tr(en)
 }
 
@@ -142,8 +153,9 @@ private fun cameraFov(ctx: Context): Float = try {
 /** What to look for and when: the time, the position and the text for the card. */
 private data class Goal(val ms: Long, val pos: AltAz, val title: String, val detail: String, val note: String?)
 
-private fun goal(target: FindTarget, later: Boolean, place: Place, now: Long): Goal = when (target) {
+private fun goal(target: FindTarget, later: Boolean, place: Place, now: Long, shower: com.polemarxos.nightframe.astro.ShowerPeak?): Goal = when (target) {
     FindTarget.Band -> bandGoal(later, place, now)
+    FindTarget.Meteors -> meteorGoal(later, place, now, shower)
     FindTarget.Moon -> {
         val nextRise = Sky.riseSet(Target.Moon, place, true, now, 1.2)
         val t = if (later) nextRise ?: now else now
@@ -171,6 +183,22 @@ private fun goal(target: FindTarget, later: Boolean, place: Place, now: Long): G
         }
         Goal(t, pos, tr("Milky Way core (in Sagittarius)"), "${tr("{0} high", Fmt.deg(pos.alt))} · ${Fmt.dir(pos.az)}", note)
     }
+}
+
+/** The radiant: the point the shower's meteors seem to come from. "Best time" is when it is highest in the dark on the peak night. */
+private fun meteorGoal(later: Boolean, place: Place, now: Long, sp: com.polemarxos.nightframe.astro.ShowerPeak?): Goal {
+    if (sp == null) return Goal(now, AltAz(-90.0, 0.0), tr("Meteor showers"), "", tr("No meteor shower in the coming year."))
+    val t = if (later) sp.bestMs ?: sp.peak else now
+    val pos = Sky.altAzOf(sp.shower.raHours, sp.shower.dec, t, place)
+    val day = 86_400_000L
+    val active = abs(sp.peak - now) < 3 * day
+    val note = when {
+        !later && pos.alt < 0 -> tr("The radiant is below the horizon now.") + " " + tr("Tap Best time.")
+        !active && !later -> tr("Peak: {0} ({1}).", Fmt.dayTime(sp.peak), Fmt.until(sp.peak)) + " " + tr("Meteors fly out from this point; look about 40° away from it.")
+        else -> tr("Meteors fly out from this point, anywhere in the sky; look about 40° away from it.")
+    }
+    return Goal(t, pos, tr("{0} radiant · in {1}", sp.shower.name, com.polemarxos.nightframe.astro.SkyEvents.constellationOf(sp.shower.raHours, sp.shower.dec)),
+        "${tr("{0} high", Fmt.deg(pos.alt))} · ${Fmt.dir(pos.az)}", note)
 }
 
 /** Which part of the band lies at galactic longitude [l] (degrees), and how bright it is (0..1). */
@@ -233,13 +261,19 @@ fun ArScreen(vm: AppViewModel) {
     var later by remember { mutableStateOf(false) }
     val drawn = vm.arDrawnSky || (!granted && !vm.previewOnly)
     val target = vm.arTarget
-    val g = remember(target, later, place, now) { goal(target, later, place, now) }
+    // The shower chosen on the Events page, else the next one (or the one peaking now)
+    val shower = vm.arShower ?: vm.showers.firstOrNull { it.peak > now - 2 * 86_400_000L }
+    val g = remember(target, later, place, now, shower) { goal(target, later, place, now, shower) }
     val declination = remember(place) { GeomagneticField(place.lat.toFloat(), place.lon.toFloat(), place.elevation.toFloat(), now).declination }
     val moonPos = remember(g.ms) { Sky.altAz(Target.Moon, g.ms, place) }
     val sunPos = remember(g.ms) { Sky.altAz(Target.Sun, g.ms, place) }
     val phase = remember(g.ms) { Sky.moonPhaseAngle(g.ms) }
-    val color = when (target) { FindTarget.Moon -> MoonWhite; else -> Violet }
-    val name = when (target) { FindTarget.Moon -> tr("Moon"); FindTarget.MilkyWay -> tr("Milky Way core"); FindTarget.Band -> tr("Milky Way") }
+    val color = when (target) { FindTarget.Moon -> MoonWhite; FindTarget.Meteors -> Teal; else -> Violet }
+    val name = when (target) { FindTarget.Moon -> tr("Moon"); FindTarget.MilkyWay -> tr("Milky Way core"); FindTarget.Band -> tr("Milky Way")
+        FindTarget.Meteors -> shower?.shower?.name ?: tr("Meteors") }
+    val painter = remember(catalog) { runCatching { SkyPainter(MilkyWayMap.get(ctx)) }.getOrNull() }
+    val moonLit = remember(g.ms) { Sky.moonIllumination(g.ms) }
+    val faint = remember(painter) { runCatching { FaintStars.get(MilkyWayMap.get(ctx)) }.getOrNull() }
     // Space taken by the top bar and the bottom card: the arrows stay between them
     var topPx by remember { mutableFloatStateOf(0f) }
     var cardTopPx by remember { mutableFloatStateOf(0f) }
@@ -268,17 +302,24 @@ fun ArScreen(vm: AppViewModel) {
             }
             fun project(h: AltAz): Offset? { val (x, y, z) = cam(h); return scr.at(x.toDouble(), y.toDouble(), z.toDouble()) }
 
-            if (drawn) drawRect(skyColor(sunPos.alt))
             val sky = SkyCamera(g.ms, place, r, declination)
-            // The Milky Way: its real shape in five brightness steps
-            if (catalog != null) {
-                val paths = milkyWayPaths(catalog, sky, scr)
-                val a = if (drawn) 0.085f else 0.11f
-                paths.forEach { drawPath(it, Color(0xFFD9D2FF).copy(alpha = a)) }
-            }
+            fun unit(h: AltAz) = cam(h).let { (x, y, z) -> floatArrayOf(x, y, z) }
+            val up = unit(AltAz(90.0, 0.0))
+            /** Sine of the altitude of a camera-space direction. */
+            fun sinAlt(x: Double, y: Double, z: Double) = ((x * up[0] + y * up[1] + z * up[2]) / sqrt(x * x + y * y + z * z)).toFloat()
+            // The sky itself: colour, twilight, moonlight, haze and the Milky Way's real shape
+            if (painter != null) {
+                val light = SkyPainter.Light(up, unit(sunPos), unit(moonPos), sunPos.alt, moonPos.alt, moonLit,
+                    mwAtLeast = if (target == FindTarget.MilkyWay || target == FindTarget.Band) 0.45f else 0.12f)
+                val bmp = painter.paint(sky, scr, light, drawn).asImageBitmap()
+                drawImage(bmp, dstSize = androidx.compose.ui.unit.IntSize(size.width.toInt(), size.height.toInt()), filterQuality = FilterQuality.High)
+            } else if (drawn) drawRect(skyColor(sunPos.alt))
+            // Fainter stars disappear in twilight and moonlight, and near the horizon
+            val dark = ((-6.0 - sunPos.alt) / 12.0).coerceIn(0.0, 1.0)
+            val limit = (1.5 + 4.0 * dark - (if (moonPos.alt > 0) 1.2 * moonLit else 0.0)).toFloat()
             if (drawn && catalog != null) {
                 // Constellation lines and names
-                val lc = Color(0x5585A0E0)
+                val lc = Color(0x3385A0E0)
                 for (l in catalog.lines) {
                     var prev: Offset? = null
                     for (i in 0 until l.size / 3) {
@@ -289,32 +330,71 @@ fun ArScreen(vm: AppViewModel) {
                     }
                 }
                 for (n in catalog.names) if (n.rank == 1) scr.at(sky.x(n.x, n.y, n.z), sky.y(n.x, n.y, n.z), sky.z(n.x, n.y, n.z))?.let {
-                    label(n.name.uppercase(), it, Color(0x8899AADD), 10f)
+                    label(com.polemarxos.nightframe.i18n.caps(n.name), it, Color(0x6699AADD), 9.5f)
                 }
-                // Stars, bigger when brighter
+                // The faint stars that fill a dark sky, drawn in a few batches (by brightness and colour) to stay fast
+                if (faint != null && limit > 5.3f) {
+                    val buckets = Array(8) { FloatArray(4096) }; val counts = IntArray(8)
+                    for (k in faint.mag.indices) {
+                        val fm = faint.mag[k] + (5.5f - limit).coerceAtLeast(0f) * 0.5f
+                        if (fm > limit + 1.8f) continue
+                        val cx = sky.x(faint.x[k], faint.y[k], faint.z[k]); val cy = sky.y(faint.x[k], faint.y[k], faint.z[k]); val cz = sky.z(faint.x[k], faint.y[k], faint.z[k])
+                        if (cz < 0.3) continue
+                        val p = scr.at(cx, cy, cz) ?: continue
+                        if (p.x < 0 || p.y < 0 || p.x > size.width || p.y > size.height) continue
+                        val sa = sinAlt(cx, cy, cz)
+                        if (sa < 0.04f) continue
+                        // Brightness step 0..3, one less near the horizon
+                        val lv = ((7.5f - fm) / 0.55f).toInt().coerceIn(0, 3) - (if (sa < 0.15f) 1 else 0)
+                        if (lv < 0) continue
+                        val bi = lv * 2 + if (faint.warm[k]) 1 else 0
+                        if (counts[bi] + 2 > buckets[bi].size) buckets[bi] = buckets[bi].copyOf(buckets[bi].size * 2)
+                        buckets[bi][counts[bi]++] = p.x; buckets[bi][counts[bi]++] = p.y
+                    }
+                    val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { strokeCap = android.graphics.Paint.Cap.ROUND }
+                    val nc = drawContext.canvas.nativeCanvas
+                    for (bi in 0 until 8) if (counts[bi] > 0) {
+                        val lv = bi / 2
+                        paint.color = (if (bi % 2 == 1) 0xFFEAD0 else 0xE6EEFF) or (((0.22f + lv * 0.17f) * 255).toInt() shl 24)
+                        paint.strokeWidth = (0.9f + lv * 0.35f).dp.toPx()
+                        nc.drawPoints(buckets[bi], 0, counts[bi], paint)
+                    }
+                }
+                // Stars: size and glow by brightness, their real colours, dimmed by haze low down
                 for (st in catalog.stars) {
-                    val p = scr.at(sky.x(st.x, st.y, st.z), sky.y(st.x, st.y, st.z), sky.z(st.x, st.y, st.z)) ?: continue
-                    if (p.x < -10 || p.y < -10 || p.x > size.width + 10 || p.y > size.height + 10) continue
-                    val rad = ((5.3f - st.mag) * 0.55f).coerceIn(0.5f, 3.6f).dp.toPx()
-                    drawCircle(starColor(st.bv), rad, p)
-                    if (st.name.isNotEmpty() && st.mag < 1.6f) label(st.name, p + Offset(0f, -rad - 5.dp.toPx()), Color(0xBBDDE4F5), 11f)
+                    val cx = sky.x(st.x, st.y, st.z); val cy = sky.y(st.x, st.y, st.z); val cz = sky.z(st.x, st.y, st.z)
+                    val p = scr.at(cx, cy, cz) ?: continue
+                    if (p.x < -20 || p.y < -20 || p.x > size.width + 20 || p.y > size.height + 20) continue
+                    val sa = sinAlt(cx, cy, cz)
+                    if (sa < 0) continue
+                    val mag = st.mag + 0.25f / (sa + 0.05f) - 0.25f // extinction: dimmer near the horizon
+                    if (mag > limit) continue
+                    val a = ((limit - mag) / 1.2f).coerceIn(0.15f, 1f)
+                    val rad = ((5.6f - mag) * 0.42f).coerceIn(0.45f, 3.2f).dp.toPx()
+                    val c = starColor(st.bv)
+                    if (mag < 2.2f) drawCircle(Brush.radialGradient(listOf(c.copy(alpha = 0.35f * a), Color.Transparent), p, rad * 5f), rad * 5f, p)
+                    drawCircle(c.copy(alpha = a), rad, p)
+                    if (mag < 1.2f) drawCircle(Color.White.copy(alpha = a), rad * 0.45f, p)
+                    if (st.name.isNotEmpty() && st.mag < 1.6f) label(st.name, p + Offset(0f, -rad - 6.dp.toPx()), Color(0x99DDE4F5), 10.5f)
                 }
             }
             // The ground: dark below the horizon (see-through over the camera)
             val ground = Path()
             val xs = DoubleArray(8); val ys = DoubleArray(8); val zs = DoubleArray(8)
             for (a0 in 0 until 360 step 10) {
-                val ring = listOf(AltAz(0.0, a0.toDouble()), AltAz(0.0, a0 + 10.0), AltAz(-30.0, a0 + 10.0), AltAz(-60.0, a0 + 10.0),
+                // In the drawn sky: low hills along the horizon
+                fun hill(a: Double) = if (drawn) 0.9 + 0.7 * sin(Math.toRadians(a * 3.0)) + 0.45 * sin(Math.toRadians(a * 7.0 + 40)) + 0.25 * sin(Math.toRadians(a * 17.0)) else 0.0
+                val ring = listOf(AltAz(hill(a0.toDouble()), a0.toDouble()), AltAz(hill(a0 + 5.0), a0 + 5.0), AltAz(hill(a0 + 10.0), a0 + 10.0), AltAz(-30.0, a0 + 10.0),
                     AltAz(-89.0, a0 + 10.0), AltAz(-89.0, a0.toDouble()), AltAz(-60.0, a0.toDouble()), AltAz(-30.0, a0.toDouble()))
                 ring.forEachIndexed { i, h -> val (x, y, z) = cam(h); xs[i] = x.toDouble(); ys[i] = y.toDouble(); zs[i] = z.toDouble() }
                 scr.polygon(xs, ys, zs, 8, ground)
             }
-            drawPath(ground, if (drawn) Color(0xFF0A0D12) else Color(0x8C000000))
+            drawPath(ground, if (drawn) Color(0xFF05070B) else Color(0x8C000000))
             // Horizon and compass points
             var last: Offset? = null
             for (a in 0..360 step 3) {
                 val p = project(AltAz(0.0, a.toDouble()))
-                if (p != null && last != null) drawLine(Color(0x88FFFFFF), last, p, 1.dp.toPx())
+                if (p != null && last != null) drawLine(if (drawn) Color(0x40FFFFFF) else Color(0x88FFFFFF), last, p, 1.dp.toPx())
                 last = p
             }
             listOf(0, 45, 90, 135, 180, 225, 270, 315).map { it to Sky.compass(it.toDouble()) }.forEach { (a, n) ->
@@ -322,12 +402,20 @@ fun ArScreen(vm: AppViewModel) {
             }
             // In the drawn sky the Sun and Moon are always shown
             if (drawn) {
-                if (target != FindTarget.Moon) project(moonPos)?.let { moon(it, 10.dp.toPx(), phase, place.lat < 0); label(tr("Moon"), it + Offset(0f, 26.dp.toPx()), MoonWhite, 12f) }
-                project(sunPos)?.let { drawCircle(Gold, 12.dp.toPx(), it); label(tr("Sun"), it + Offset(0f, 30.dp.toPx()), Gold, 12f) }
+                if (target != FindTarget.Moon) project(moonPos)?.let {
+                    drawCircle(Brush.radialGradient(listOf(Color(0x55DDE6FF), Color.Transparent), it, 40.dp.toPx()), 40.dp.toPx(), it)
+                    moon(it, 10.dp.toPx(), phase, place.lat < 0); label(tr("Moon"), it + Offset(0f, 26.dp.toPx()), MoonWhite, 12f)
+                }
+                project(sunPos)?.let {
+                    drawCircle(Brush.radialGradient(listOf(Color(0x88FFD27A), Color.Transparent), it, 60.dp.toPx()), 60.dp.toPx(), it)
+                    drawCircle(Color(0xFFFFF1C8), 12.dp.toPx(), it); label(tr("Sun"), it + Offset(0f, 30.dp.toPx()), Gold, 12f)
+                }
             }
 
             // The target: a marker when on screen, else an arrow at the edge pointing to it
             val p = project(g.pos)
+            // Meteors: example trails flying out from the radiant, as they will look
+            if (target == FindTarget.Meteors && p != null && g.pos.alt > -5) meteorTrails(p, f)
             val m = 34.dp.toPx()
             val top = topPx + 40.dp.toPx(); val bottom = (if (cardTopPx > 0) cardTopPx else size.height * 0.6f) - 40.dp.toPx()
             val inside = p != null && p.x in m..(size.width - m) && p.y in top..bottom
@@ -335,8 +423,11 @@ fun ArScreen(vm: AppViewModel) {
                 val rad = 24.dp.toPx()
                 drawCircle(color.copy(alpha = 0.15f), rad * 2f, p)
                 drawCircle(if (centered) Good else color, rad * 1.5f, p, style = Stroke((if (centered) 4f else 2.5f).dp.toPx()))
-                if (target == FindTarget.Moon) moon(p, rad, phase, place.lat < 0)
-                else { drawCircle(Violet.copy(alpha = 0.55f), rad * 0.9f, p); drawCircle(Color.White, rad * 0.25f, p) }
+                when (target) {
+                    FindTarget.Moon -> moon(p, rad, phase, place.lat < 0)
+                    FindTarget.Meteors -> radiant(p, rad, color)
+                    else -> { drawCircle(Violet.copy(alpha = 0.55f), rad * 0.9f, p); drawCircle(Color.White, rad * 0.25f, p) }
+                }
                 label(name, p + Offset(0f, rad * 1.5f + 22.dp.toPx()), color, 15f, bold = true)
             } else if (bottom > top) {
                 val (x, y, z) = cam(g.pos)
@@ -371,7 +462,8 @@ fun ArScreen(vm: AppViewModel) {
         ) {
             IconButton(onClick = { vm.showAr = false }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, tr("Back"), tint = Color.White) }
             FitText(tr("Sky finder"), MaterialTheme.typography.titleMedium.copy(color = Color.White), Modifier.weight(1f).padding(end = 8.dp))
-            SingleChoiceSegmentedButtonRow {
+            // At most half the bar, so the title always keeps its room
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth(0.55f)) {
                 SegmentedButton(!drawn, { vm.arDrawnSky = false; if (!granted && !vm.previewOnly) ask.launch(Manifest.permission.CAMERA) },
                     SegmentedButtonDefaults.itemShape(0, 2), icon = {}) { FitText(tr("Camera"), MaterialTheme.typography.labelLarge.copy(color = androidx.compose.material3.LocalContentColor.current)) }
                 SegmentedButton(drawn, { vm.arDrawnSky = true }, SegmentedButtonDefaults.itemShape(1, 2), icon = {}) { FitText(tr("Sky"), MaterialTheme.typography.labelLarge.copy(color = androidx.compose.material3.LocalContentColor.current)) }
@@ -385,9 +477,16 @@ fun ArScreen(vm: AppViewModel) {
             shape = RoundedCornerShape(20.dp), color = Color(0xE6101628),
         ) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                // What to find: a compact segmented row, so four names fit even with large text
+                val cs = MaterialTheme.colorScheme
+                Row(Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(22.dp)).border(1.dp, cs.outline, RoundedCornerShape(22.dp))) {
                     FindTarget.entries.forEachIndexed { i, t ->
-                        SegmentedButton(target == t, { vm.arTarget = t; later = false }, SegmentedButtonDefaults.itemShape(i, 3), icon = {}) { FitText(t.label, MaterialTheme.typography.labelLarge.copy(color = androidx.compose.material3.LocalContentColor.current)) }
+                        if (i > 0) Box(Modifier.width(1.dp).fillMaxHeight().background(cs.outline))
+                        val on = target == t
+                        Box(Modifier.weight(1f).fillMaxHeight().background(if (on) cs.secondaryContainer else Color.Transparent)
+                            .clickable { vm.arTarget = t; later = false }.padding(horizontal = 4.dp), contentAlignment = Alignment.Center) {
+                            FitText(t.label, MaterialTheme.typography.labelLarge.copy(color = if (on) cs.onSecondaryContainer else cs.onSurface))
+                        }
                     }
                 }
                 Text(
@@ -406,11 +505,35 @@ fun ArScreen(vm: AppViewModel) {
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                     SegmentedButton(!later, { later = false }, SegmentedButtonDefaults.itemShape(0, 2), icon = {}) { FitText(tr("Now"), MaterialTheme.typography.labelLarge.copy(color = androidx.compose.material3.LocalContentColor.current)) }
                     SegmentedButton(later, { later = true }, SegmentedButtonDefaults.itemShape(1, 2), icon = {}) {
-                        FitText(when (target) { FindTarget.Moon -> tr("Moonrise"); FindTarget.MilkyWay -> tr("Best time"); FindTarget.Band -> tr("Full dark") }, MaterialTheme.typography.labelLarge.copy(color = androidx.compose.material3.LocalContentColor.current))
+                        FitText(when (target) { FindTarget.Moon -> tr("Moonrise"); FindTarget.MilkyWay, FindTarget.Meteors -> tr("Best time"); FindTarget.Band -> tr("Full dark") }, MaterialTheme.typography.labelLarge.copy(color = androidx.compose.material3.LocalContentColor.current))
                     }
                 }
             }
         }
+    }
+}
+
+/** The radiant: a bright point with short rays. */
+private fun DrawScope.radiant(p: Offset, rad: Float, color: Color) {
+    drawCircle(Brush.radialGradient(listOf(color.copy(alpha = 0.5f), Color.Transparent), p, rad), rad, p)
+    for (k in 0 until 12) {
+        val a = Math.toRadians(k * 30.0 + 15)
+        val d = Offset(cos(a).toFloat(), sin(a).toFloat())
+        drawLine(color.copy(alpha = 0.8f), p + d * (rad * 0.35f), p + d * (rad * (if (k % 2 == 0) 0.95f else 0.7f)), 2.dp.toPx(), cap = StrokeCap.Round)
+    }
+    drawCircle(Color.White, rad * 0.16f, p)
+}
+
+/** A few example meteor trails flying out from the radiant at [p] (focal length [f] in pixels). */
+private fun DrawScope.meteorTrails(p: Offset, f: Float) {
+    val trails = listOf(Triple(20.0, 0.16f, 0.13f), Triple(75.0, 0.30f, 0.10f), Triple(140.0, 0.20f, 0.14f), Triple(200.0, 0.38f, 0.09f),
+        Triple(255.0, 0.24f, 0.12f), Triple(310.0, 0.34f, 0.10f), Triple(345.0, 0.46f, 0.08f))
+    for ((deg, dist, len) in trails) {
+        val a = Math.toRadians(deg)
+        val d = Offset(cos(a).toFloat(), sin(a).toFloat())
+        val start = p + d * (f * dist); val end = p + d * (f * (dist + len))
+        drawLine(Brush.linearGradient(listOf(Color.Transparent, Color(0x664FD1C5), Color(0xFFFFFFFF)), start, end), start, end, 2.5.dp.toPx(), cap = StrokeCap.Round)
+        drawCircle(Brush.radialGradient(listOf(Color(0xFFFFFFFF), Color(0x554FD1C5), Color.Transparent), end, 7.dp.toPx()), 7.dp.toPx(), end)
     }
 }
 

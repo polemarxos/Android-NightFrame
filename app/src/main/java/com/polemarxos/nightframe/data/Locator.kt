@@ -56,6 +56,6 @@ object Locator {
 
     fun toPlace(l: Location, name: String = "") = Place(l.latitude, l.longitude, if (l.hasAltitude()) l.altitude else 0.0, name)
 
-    fun coords(p: Place) = String.format(Locale.US, "%.4f°%s, %.4f°%s",
+    fun coords(p: Place) = String.format(com.polemarxos.nightframe.i18n.Lang.locale, "%.4f°%s, %.4f°%s",
         kotlin.math.abs(p.lat), if (p.lat >= 0) "N" else "S", kotlin.math.abs(p.lon), if (p.lon >= 0) "E" else "W")
 }

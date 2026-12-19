@@ -198,7 +198,7 @@ object Fmt {
     fun deg(v: Double) = String.format(Locale.US, "%.0f°", v)
     fun dir(az: Double) = String.format(Locale.US, "%s %.0f°", Sky.compass(az), (az % 360 + 360) % 360)
     fun minutes(m: Int) = if (m >= 60) tr("{0} h {1} min", m / 60, m % 60) else tr("{0} min", m)
-    fun km(v: Double) = String.format(Locale.US, "%,d km", v.toLong())
+    fun km(v: Double) = String.format(com.polemarxos.nightframe.i18n.Lang.locale, "%,d km", v.toLong())
     /** "in 3 days", "in 5 h", "today", "2 days ago" */
     fun until(ms: Long, now: Long = now()): String {
         val d = ms - now

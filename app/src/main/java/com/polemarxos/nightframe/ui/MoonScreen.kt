@@ -58,7 +58,7 @@ fun MoonScreen(vm: AppViewModel) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(m.phaseName, style = MaterialTheme.typography.titleLarge)
                     Text(tr("{0}% lit", m.percent), style = MaterialTheme.typography.titleMedium, color = MoonWhite)
-                    Text(tr("Moon day {0} of 29.5", "%.1f".format(java.util.Locale.US, m.ageDays)), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(tr("Moon day {0} of 29.5", "%.1f".format(com.polemarxos.nightframe.i18n.Lang.locale, m.ageDays)), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(if (m.waxing) tr("Waxing (growing)") else tr("Waning (shrinking)"), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }

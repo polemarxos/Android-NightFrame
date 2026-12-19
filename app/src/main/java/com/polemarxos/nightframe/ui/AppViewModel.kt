@@ -58,7 +58,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Screenshots: where the phone points in the finder (azimuth, pitch). */
     var previewPose = 0.0 to 0.0
 
-    fun openFinder(t: FindTarget) { arTarget = t; showAr = true }
+    /** The shower whose radiant the finder shows (null: the next one). */
+    var arShower by mutableStateOf<com.polemarxos.nightframe.astro.ShowerPeak?>(null)
+
+    fun openFinder(t: FindTarget, shower: com.polemarxos.nightframe.astro.ShowerPeak? = null) { arTarget = t; arShower = shower; showAr = true }
 
     var place by mutableStateOf(prefs.place); private set
     var locating by mutableStateOf(false); private set

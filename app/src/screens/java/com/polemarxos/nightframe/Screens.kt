@@ -111,6 +111,17 @@ class Screens {
     @Test fun c8_finder_moon() = shoot("build/layout/finder_moon.png") { it.previewPose = 90.0 to 30.0; it.arTarget = com.polemarxos.nightframe.ui.FindTarget.Moon; it.showAr = true }
     @Test fun c9_finder_sky() = shoot("build/layout/finder_sky.png") { it.previewPose = 150.0 to 25.0; it.arTarget = com.polemarxos.nightframe.ui.FindTarget.Band; it.arDrawnSky = true; it.showAr = true }
     @Test fun d1_finder_sky_up() = shoot("build/layout/finder_sky_up.png") { it.previewPose = 90.0 to 55.0; it.arTarget = com.polemarxos.nightframe.ui.FindTarget.Band; it.arDrawnSky = true; it.showAr = true }
+    /** The drawn sky at a set local time. */
+    private fun at(y: Int, mo: Int, d: Int, h: Int, mi: Int) = java.time.ZonedDateTime.of(y, mo, d, h, mi, 0, 0, zone).toInstant().toEpochMilli()
+    @Test fun s1_sky_summer_night() = shoot("build/layout/sky_summer_night.png") { Fmt.fixedNow = at(2026, 6, 15, 0, 30); it.previewPose = 165.0 to 28.0; it.arTarget = com.polemarxos.nightframe.ui.FindTarget.Band; it.arDrawnSky = true; it.showAr = true }
+    @Test fun s2_sky_summer_up() = shoot("build/layout/sky_summer_up.png") { Fmt.fixedNow = at(2026, 6, 15, 1, 30); it.previewPose = 100.0 to 60.0; it.arTarget = com.polemarxos.nightframe.ui.FindTarget.Band; it.arDrawnSky = true; it.showAr = true }
+    @Test fun s3_sky_moon_el() = shoot("build/layout/sky_moon_el.png") { com.polemarxos.nightframe.i18n.Lang.greek = true; Fmt.fixedNow = at(2026, 12, 19, 18, 30); it.previewPose = 170.0 to 40.0; it.arTarget = com.polemarxos.nightframe.ui.FindTarget.Moon; it.arDrawnSky = true; it.showAr = true }
+    @Test fun s8_moon_center_el() = shoot("build/layout/sky_moon_center_el.png") { com.polemarxos.nightframe.i18n.Lang.greek = true; Fmt.fixedNow = at(2026, 12, 19, 18, 30); it.previewPose = 130.0 to 58.0; it.arTarget = com.polemarxos.nightframe.ui.FindTarget.Moon; it.arDrawnSky = true; it.showAr = true }
+    @Test fun s4_meteors_el() = shoot("build/layout/sky_meteors_el.png") { com.polemarxos.nightframe.i18n.Lang.greek = true; Fmt.fixedNow = at(2026, 12, 21, 4, 0); it.previewPose = 19.0 to 41.0; it.arTarget = com.polemarxos.nightframe.ui.FindTarget.Meteors; it.arDrawnSky = true; it.showAr = true }
+    @Test fun s5_meteors_arrow() = shoot("build/layout/sky_meteors_arrow.png") { Fmt.fixedNow = at(2026, 12, 21, 4, 0); it.previewPose = 200.0 to 30.0; it.arTarget = com.polemarxos.nightframe.ui.FindTarget.Meteors; it.arDrawnSky = true; it.showAr = true }
+    @Test fun s6_sky_twilight() = shoot("build/layout/sky_twilight.png") { Fmt.fixedNow = at(2026, 6, 14, 21, 0); it.previewPose = 300.0 to 12.0; it.arTarget = com.polemarxos.nightframe.ui.FindTarget.Moon; it.arDrawnSky = true; it.showAr = true }
+    @Test fun s7_camera_mw() = shoot("build/layout/sky_camera_mw.png") { Fmt.fixedNow = at(2026, 6, 15, 0, 30); it.previewPose = 165.0 to 28.0; it.arTarget = com.polemarxos.nightframe.ui.FindTarget.Band; it.showAr = true }
+
     @Test fun d2_finder_high_arrow() = shoot("build/layout/finder_high.png") { it.previewPose = 200.0 to -20.0; it.arTarget = com.polemarxos.nightframe.ui.FindTarget.Band; it.showAr = true }
 
     /** Widgets at every size, plus the previews of the widget picker (English and Greek). */

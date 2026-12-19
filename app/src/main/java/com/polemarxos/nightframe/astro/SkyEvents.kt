@@ -73,6 +73,9 @@ object SkyEvents {
     )
 
     /** Peak time of [s] in calendar year [year] (UTC). */
+    /** The constellation of a J2000 position, in the app language. */
+    fun constellationOf(raHours: Double, dec: Double): String = tr(constellation(raHours, dec).name)
+
     fun peak(s: Shower, year: Int): Long? {
         val doy = ((s.sunLon - 280.0 + 360.0) % 360.0) / 360.0 * 365.2422
         val start = LocalDate.of(year, 1, 1).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli() + ((doy - 12) * 86_400_000L).toLong()

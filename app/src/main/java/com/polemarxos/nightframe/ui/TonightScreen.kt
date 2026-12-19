@@ -62,7 +62,7 @@ fun TonightScreen(vm: AppViewModel) {
                     Spacer(Modifier.width(16.dp))
                     Column(Modifier.weight(1f)) {
                         Text(m.phaseName, style = MaterialTheme.typography.titleMedium)
-                        Text(tr("{0}% lit · day {1}", m.percent, "%.1f".format(java.util.Locale.US, m.ageDays)), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(tr("{0}% lit · day {1}", m.percent, "%.1f".format(com.polemarxos.nightframe.i18n.Lang.locale, m.ageDays)), color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(if (m.pos.alt > 0) tr("Up now: {0} high, {1}", Fmt.deg(m.pos.alt), Fmt.dir(m.pos.az)) else tr("Below the horizon"),
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -90,7 +90,7 @@ fun TonightScreen(vm: AppViewModel) {
         val pl = vm.planets.filter { it.visible }
         if (pl.isNotEmpty()) Section(tr("Planets tonight")) {
             pl.forEach { p ->
-                LabelRow(p.target.label, "${Fmt.time(p.bestMs)} · ${Sky.compass(p.bestAz)} · ${tr("mag")} ${"%.1f".format(java.util.Locale.US, p.magnitude)}", icon = { PlanetImage(p.target, 22.dp) })
+                LabelRow(p.target.label, "${Fmt.time(p.bestMs)} · ${Sky.compass(p.bestAz)} · ${tr("mag")} ${"%.1f".format(com.polemarxos.nightframe.i18n.Lang.locale, p.magnitude)}", icon = { PlanetImage(p.target, 22.dp) })
             }
             Hint(tr("Time and direction when each is highest in a dark sky. Constellations: {0}.", pl.joinToString { tr("{0} in {1}", it.target.label, tr(it.constellation)) }))
         }
@@ -187,7 +187,7 @@ private fun NextUp(vm: AppViewModel) {
         lunar?.let { EventRow(tr("Next lunar eclipse"), it.title, Fmt.dayYear(it.peak), it.visibility.label, if (it.bloodMoon) Bad else MoonWhite) { EclipseImage(it, 44.dp) } }
         if (visible != null && visible != solar && visible != lunar) EventRow(tr("Next eclipse you can see"), visible.title, Fmt.dayYear(visible.peak), Fmt.until(visible.peak), Good) { EclipseImage(visible, 44.dp) }
         shower?.let { EventRow(tr("Meteor shower"), it.shower.name, Fmt.day(it.peak), it.rating, Teal) { ArtImage(44.dp, "meteors") { c, s -> com.polemarxos.nightframe.art.Art.draw(c, s, com.polemarxos.nightframe.art.ArtKind.Meteors) } } }
-        conj?.let { EventRow(tr("Close pairing"), "${it.a.label} & ${it.b.label}", Fmt.day(it.ms), tr("{0}° apart", "%.1f".format(java.util.Locale.US, it.separation)), Blue) }
+        conj?.let { EventRow(tr("Close pairing"), "${it.a.label} & ${it.b.label}", Fmt.day(it.ms), tr("{0}° apart", "%.1f".format(com.polemarxos.nightframe.i18n.Lang.locale, it.separation)), Blue) }
     }
 }
 
