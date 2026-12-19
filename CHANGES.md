@@ -1,5 +1,9 @@
 # Changes
 
+## 1.8.0
+- Meteor showers: "Where the meteors come from" on each shower opens the sky finder on its radiant, with example trails; new Meteors target in the finder ("Best time" = radiant highest on the peak night)
+- Drawn sky made realistic: sky colour by Sun height (twilight glow towards the Sun), moonlight, haze near the horizon, the Milky Way as a soft glow from real data (with the Great Rift) instead of flat shapes that could show inverted, thousands of faint stars, star colours and glow, stars fading in twilight/moonlight/low down, Moon and Sun glow, low hills
+- Greek reviewed: modern constellation names everywhere, grammar fixes (constellations, radiant, "ύψος 41°"), clearer wording, no accents on capitals, decimal commas, finder fits at the largest text size
 ## 1.7.1
 - Eclipses & events widget (pictures only): can now be made much thinner, down to about 110 dp, instead of jumping to a single picture. Very thin sizes use smaller pictures and the date without the weekday, so nothing is cut
 ## 1.7.0
