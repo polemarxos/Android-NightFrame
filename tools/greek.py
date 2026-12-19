@@ -341,7 +341,7 @@ T = {
     'Saturn': 'Κρόνος',
     'Core': 'Πυρήνας',
     'Band': 'Λωρίδα',
-    'Meteors': 'Μετέωρα',
+    'Meteors': 'Μετεωρίτες',
     'Planets': 'Πλανήτες',
     'the core (Sagittarius)': 'ο πυρήνας (Τοξότης)',
     'Scutum and Aquila': 'Ασπίδα και Αετός',

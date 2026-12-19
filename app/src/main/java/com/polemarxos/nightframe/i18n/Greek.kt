@@ -343,7 +343,7 @@ object Greek {
         "Saturn" to "Κρόνος",
         "Core" to "Πυρήνας",
         "Band" to "Λωρίδα",
-        "Meteors" to "Μετέωρα",
+        "Meteors" to "Μετεωρίτες",
         "Planets" to "Πλανήτες",
         "the core (Sagittarius)" to "ο πυρήνας (Τοξότης)",
         "Scutum and Aquila" to "Ασπίδα και Αετός",
