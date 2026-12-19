@@ -35,7 +35,7 @@ All sky calculations run on the phone (Astronomy Engine), for your exact locatio
 **Planner**
 - Map (OpenStreetMap): drop a pin at your shooting spot and see the lines to sunrise, sunset, moonrise, moonset and the Milky Way core
 - Time slider showing where the Sun, Moon and core are at any moment
-- **Sky finder**: choose the Moon, the Milky Way core, the Milky Way band or a meteor shower's radiant (where its meteors seem to come from, with example trails) and hold up the phone; arrows at the screen edges and "Turn right 40° · Tilt up 15°" directions guide you to it, now, at moonrise, at the core's best time, at full darkness or when the radiant is highest. The drawn sky shows the real sky for that moment: twilight and moonlight, the Milky Way glowing with its dark Great Rift, thousands of faint stars, constellations and the horizon
+- **Sky finder** (the **AR** button in the bottom bar): choose the Moon, the Milky Way core, the Milky Way band or a meteor shower's radiant (where its meteors seem to come from, with example trails) and hold up the phone; arrows at the screen edges and "Turn right 40° · Tilt up 15°" directions guide you to it, now, at moonrise, at the core's best time, at full darkness or when the radiant is highest. The drawn sky shows the real sky for that moment: twilight and moonlight, the Milky Way glowing with its dark Great Rift, thousands of faint stars, constellations and the horizon
 - The real shape of the Milky Way glows over the camera picture; or switch to a drawn night sky with stars, constellations, the Milky Way, the Moon and the Sun
 
 **Widgets and alerts**

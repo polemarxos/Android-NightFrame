@@ -1,5 +1,9 @@
 # Changes
 
+## 1.9.0
+- New AR button in the bottom bar: opens the sky finder full screen (Moon from the Moon page, the core from the Milky Way page, else the last target)
+- Milky Way page: the two "Find…" buttons are gone (use AR)
+- Bottom bar: compact, all six labels share one size and always fit
 ## 1.8.0
 - Meteor showers: "Where the meteors come from" on each shower opens the sky finder on its radiant, with example trails; new Meteors target in the finder ("Best time" = radiant highest on the peak night)
 - Drawn sky made realistic: sky colour by Sun height (twilight glow towards the Sun), moonlight, haze near the horizon, the Milky Way as a soft glow from real data (with the Great Rift) instead of flat shapes that could show inverted, thousands of faint stars, star colours and glow, stars fading in twilight/moonlight/low down, Moon and Sun glow, low hills
