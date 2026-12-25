@@ -1,5 +1,9 @@
 # Changes
 
+## 1.9.1
+- Widgets refresh reliably: just after midnight, after a restart, an app update or a time change, and every half hour, besides the background scheduler (which Xiaomi/HyperOS can hold back)
+- Widgets never show past events or "in -1 days"; a meteor shower stays through its peak night, then the next one shows
+- Widget settings and Settings → Widgets: a note with buttons for Battery "No restrictions" and (Xiaomi) Autostart when the phone may hold back refreshes
 ## 1.9.0
 - New AR button in the bottom bar: opens the sky finder full screen (Moon from the Moon page, the core from the Milky Way page, else the last target)
 - Milky Way page: the two "Find…" buttons are gone (use AR)
