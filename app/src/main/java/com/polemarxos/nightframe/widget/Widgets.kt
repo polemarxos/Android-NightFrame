@@ -100,7 +100,8 @@ object Widgets {
         fun dy(ms: Long) = Instant.ofEpochMilli(ms).atZone(zone).format(dayYear)
         fun t(ms: Long?) = ms?.let { Instant.ofEpochMilli(it).atZone(zone).format(hm) } ?: "—"
         fun inDays(ms: Long): String = when (val n = ChronoUnit.DAYS.between(today, Instant.ofEpochMilli(ms).atZone(zone).toLocalDate())) {
-            0L -> tr("today"); 1L -> tr("tomorrow"); else -> tr("in {0} days", n)
+            // An event earlier today or just past (a shower's peak night) counts as today, never "in -1 days"
+            in Long.MIN_VALUE..0L -> tr("today"); 1L -> tr("tomorrow"); else -> tr("in {0} days", n)
         }
 
         val m = MoonCalc.now(now, place)
@@ -131,7 +132,8 @@ object Widgets {
                 com.polemarxos.nightframe.art.Art.kindOf(e), com.polemarxos.nightframe.art.Art.coverOf(e), short,
                 if (here) tr("max {0}", t(e.localPeak)) else "")
         }
-        val shower = SkyEvents.showerPeaks(now - 12 * 3_600_000L, 365, place).firstOrNull()
+        // A shower stays on through its peak night (until 4 hours after its best hour), then the next one shows
+        val shower = SkyEvents.showerPeaks(now - 2 * 86_400_000L, 365, place).firstOrNull { (it.bestMs ?: it.peak) + 4 * 3_600_000L > now }
 
         return WidgetData(
             m.phaseAngle, m.phaseName, m.percent, place.lat < 0,
@@ -560,6 +562,8 @@ object Widgets {
             val d = cache.getOrPut(place) { try { data(ctx, place) } catch (_: Exception) { null } }
             mgr.updateAppWidget(id, views(ctx, kind, d, mgr.getAppWidgetOptions(id), st, id))
         }
+        // Next refresh just after midnight, whatever the background scheduler does
+        if (ids.values.any { it.isNotEmpty() }) WidgetClock.scheduleMidnight(ctx)
     }
 
     /** Which widget an id belongs to. */

@@ -524,5 +524,9 @@ object Greek {
         "Camelopardis" to "Καμηλοπάρδαλη",
         "Antila" to "Αντλία",
         "AR" to "AR",
+        "So the widgets update on their own, allow NightFrame to run in the background: switch on Autostart and set Battery saver to No restrictions." to "Για να ανανεώνονται μόνα τους τα widget, επιτρέψτε στο NightFrame να λειτουργεί στο παρασκήνιο: ενεργοποιήστε την Αυτόματη εκκίνηση και ορίστε την Εξοικονόμηση μπαταρίας σε Χωρίς περιορισμούς.",
+        "So the widgets update on their own, let NightFrame run in the background without battery restrictions." to "Για να ανανεώνονται μόνα τους τα widget, επιτρέψτε στο NightFrame να λειτουργεί στο παρασκήνιο χωρίς περιορισμούς μπαταρίας.",
+        "Battery: no restrictions" to "Μπαταρία: χωρίς περιορισμούς",
+        "Autostart" to "Αυτόματη εκκίνηση",
     )
 }

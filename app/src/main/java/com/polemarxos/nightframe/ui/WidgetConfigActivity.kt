@@ -211,6 +211,7 @@ fun WidgetSettings(
                         refresh = WidgetStyles.REFRESH[it]
                     }
                     Hint(tr("Less often saves battery. The widgets also refresh when you open the app."))
+                    BackgroundRefreshHint()
                 }
             }
             Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -227,6 +228,30 @@ fun WidgetSettings(
 /** Button label on one line, in the button's colour, shrinking to fit. */
 @Composable
 private fun BtnText(text: String) = FitText(text, MaterialTheme.typography.labelLarge.copy(color = androidx.compose.material3.LocalContentColor.current))
+
+/** When the phone may hold back background refreshes: what to allow, with buttons to the right settings. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun BackgroundRefreshHint() {
+    val ctx = LocalContext.current
+    // Checked again each time the screen comes back (after the user changed the setting)
+    var restricted by remember { mutableStateOf(com.polemarxos.nightframe.widget.WidgetClock.restricted(ctx)) }
+    val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    androidx.compose.runtime.DisposableEffect(owner) {
+        val obs = androidx.lifecycle.LifecycleEventObserver { _, e ->
+            if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) restricted = com.polemarxos.nightframe.widget.WidgetClock.restricted(ctx)
+        }
+        owner.lifecycle.addObserver(obs); onDispose { owner.lifecycle.removeObserver(obs) }
+    }
+    val xiaomi = com.polemarxos.nightframe.widget.WidgetClock.isXiaomi
+    if (!restricted && !xiaomi) return
+    Hint(if (xiaomi) tr("So the widgets update on their own, allow NightFrame to run in the background: switch on Autostart and set Battery saver to No restrictions.")
+         else tr("So the widgets update on their own, let NightFrame run in the background without battery restrictions."))
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (restricted) OutlinedButton(onClick = { com.polemarxos.nightframe.widget.WidgetClock.openBatterySetting(ctx) }) { Text(tr("Battery: no restrictions")) }
+        if (xiaomi) OutlinedButton(onClick = { com.polemarxos.nightframe.widget.WidgetClock.openAutostart(ctx) }) { Text(tr("Autostart")) }
+    }
+}
 
 @Composable
 private fun Swatch(selected: Boolean, brush: Brush, onClick: () -> Unit) {

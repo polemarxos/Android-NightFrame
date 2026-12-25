@@ -104,6 +104,7 @@ fun SettingsScreen(vm: AppViewModel) {
                 }.getOrDefault(emptyList())
             }
             Hint(tr("Long-press your home screen → Widgets → NightFrame. Choose the Moon phase, Tonight's sky, Eclipses & events or Full moon & eclipse, and resize them to the size you like."))
+            if (placed.isNotEmpty()) BackgroundRefreshHint()
             if (placed.isNotEmpty()) Hint(tr("Change the colours, transparency and content of each widget:"))
             val counts = HashMap<com.polemarxos.nightframe.widget.Widgets.Kind, Int>()
             placed.forEach { (kind, id) ->

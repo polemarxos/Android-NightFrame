@@ -166,6 +166,25 @@ class Screens {
         return com.polemarxos.nightframe.widget.Widgets.data(ctx, place, now)
     }
 
+    /** Past events never show "in -1 days", and a finished shower gives way to the next one. */
+    @Test fun c8_widget_no_past_events() {
+        val ctx = ApplicationProvider.getApplicationContext<Application>()
+        com.polemarxos.nightframe.i18n.Lang.greek = true
+        Fmt.zone = zone
+        for ((day, h) in listOf(22 to 23, 23 to 9, 25 to 13)) {
+            val now = java.time.ZonedDateTime.of(2026, 12, day, h, 10, 0, 0, zone).toInstant().toEpochMilli()
+            val d = com.polemarxos.nightframe.widget.Widgets.data(ctx, place, now)!!
+            for (e in listOfNotNull(d.solar, d.lunar, d.full, d.shower)) {
+                org.junit.Assert.assertFalse("$day/12: ${e.title} ${e.countdown}", e.countdown.contains("-"))
+                // The Ursids peak on the night of 22 December: shown that night, gone the next morning
+                if (day > 22) org.junit.Assert.assertNotEquals("$day/12", "Αρκτίδες", d.shower?.title)
+            }
+            render(ctx, com.polemarxos.nightframe.widget.Widgets.pick(ctx, K.Events, d, 170f, 250f, WStyle(opacity = 60, hide = setOf("title", "names"))),
+                170, 250, "build/layout/events_dec$day.png", 0xFF5E8597.toInt())
+        }
+        com.polemarxos.nightframe.i18n.Lang.greek = false
+    }
+
     @Test fun c6_widget_styles() {
         val ctx = ApplicationProvider.getApplicationContext<Application>()
         val W = com.polemarxos.nightframe.widget.Widgets
@@ -210,7 +229,7 @@ class Screens {
 
     @Config(qualifiers = "w360dp-h2000dp-night-xhdpi")
     @Test fun c7_config_all_en() = config("build/layout/config_all_en.png", false, K.Events, WStyle(bg = 4, opacity = 70, text = 2))
-    @Config(qualifiers = "w360dp-h2000dp-night-xhdpi")
+    @Config(qualifiers = "w360dp-h2600dp-night-xhdpi")
     @Test fun c7_config_all_el() = config("build/layout/config_all_el.png", true, K.Tonight, WStyle())
     @Test fun c7_config_phone_en() = config("build/layout/config_phone_en.png", false, K.Next, WStyle(bg = 1, opacity = 60))
     @Config(qualifiers = "w320dp-h640dp-night-xhdpi")

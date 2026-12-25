@@ -522,6 +522,10 @@ T = {
     'Camelopardis': 'Καμηλοπάρδαλη',
     'Antila': 'Αντλία',
     'AR': 'AR',
+    'So the widgets update on their own, allow NightFrame to run in the background: switch on Autostart and set Battery saver to No restrictions.': 'Για να ανανεώνονται μόνα τους τα widget, επιτρέψτε στο NightFrame να λειτουργεί στο παρασκήνιο: ενεργοποιήστε την Αυτόματη εκκίνηση και ορίστε την Εξοικονόμηση μπαταρίας σε Χωρίς περιορισμούς.',
+    'So the widgets update on their own, let NightFrame run in the background without battery restrictions.': 'Για να ανανεώνονται μόνα τους τα widget, επιτρέψτε στο NightFrame να λειτουργεί στο παρασκήνιο χωρίς περιορισμούς μπαταρίας.',
+    'Battery: no restrictions': 'Μπαταρία: χωρίς περιορισμούς',
+    'Autostart': 'Αυτόματη εκκίνηση',
 }
 def kt(s): return s.replace('\\','\\\\').replace('"','\\"').replace('$','\\$')
 lines=['package com.polemarxos.nightframe.i18n','','/** Greek texts, keyed by the English text in the code. Generated from tools/greek.py. */','object Greek {','    val map: Map<String, String> = hashMapOf(']
